@@ -106,7 +106,7 @@ class DetectionProcess:
 def detection_argv(mode: str, run: str, warring_dir: Path, live_config: Path, *, python: str,
                    duration_s: float | None, reuse_calibration: Path | None,
                    scenario: bool) -> list[str]:
-    argv = [python, "-I", str(ROOT / "pipeline" / "stage20_live.py"), "--config", str(live_config)]
+    argv = [python, "-I", str(ROOT / "pipeline" / "live_capture.py"), "--config", str(live_config)]
     if mode == "rehearse":
         argv += ["rt-rehearse", "--run", run, "--warring-dir", str(warring_dir)]
         if scenario:

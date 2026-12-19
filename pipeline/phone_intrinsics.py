@@ -8,7 +8,7 @@ Three separate states per model (list_models):
   selectable  the file name gives a model name (it is in the menu)
   readable    the file parses and has the schema_version=1 fields
   usable      it also passes the quality gate and may be used for positioning
-The quality gate re-uses the stage 14 limits (tools/stage14_intrinsics.py DEFAULTS and check_solution) and relaxes none of them.
+The quality gate re-uses the stage 14 limits (tools/camera_intrinsics.py DEFAULTS and check_solution) and relaxes none of them.
 Orientation: K is used exactly as the file gives it, for image_size (landscape 1920x1080 for both Owner files): axes are never swapped and K is
 never transposed. camera.capture_settings is the size REQUESTED from the browser (Owner correction on AIO-150, 2026-12-12), so a request that
 differs from image_size is not a conflict and does not block. orientation_notes() lists what the file does and does not confirm.
@@ -33,7 +33,7 @@ class IntrinsicsError(Exception):
 
 def _stage14():
     sys.path[:0] = [str(ROOT)]
-    import stage14_intrinsics as I  # noqa: WPS433 (lazy: needs cv2)
+    import camera_intrinsics as I  # noqa: WPS433 (lazy: needs cv2)
     return I
 
 
@@ -201,7 +201,7 @@ class PhoneIntrinsics:
         self.K, self.D, self.rms = par['K'], par['D'], par['rms']
 
     def camera_info(self):
-        """Same shape as the Owner camera_info files read by stage20_sync_3d.build_cameras."""
+        """Same shape as the Owner camera_info files read by sync_3d_tracking.build_cameras."""
         return {'width': self.size[0], 'height': self.size[1], 'distortion_model': 'plumb_bob', 'k': [v for r in self.K for v in r], 'd': list(self.D)}
 
     def record(self):

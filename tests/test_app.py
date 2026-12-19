@@ -16,7 +16,7 @@ from robot_commands import Config
 from session import Session
 
 ROOT = Path(__file__).resolve().parents[1]
-LIVE = ROOT / "configs" / "stage20_live.json"
+LIVE = ROOT / "configs" / "live_capture.json"
 
 
 class AppTests(unittest.TestCase):

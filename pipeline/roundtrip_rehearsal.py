@@ -1,6 +1,6 @@
 """Stage 20 (AIO-309): reciprocating MOCK arm that follows the mock stop, and the report of one round-trip rehearsal.
 
-Pure logic (no camera, no model, no ROS, no ssh). Used by tools/stage20_live.py (`fake-arm`, `rt-roundtrip`) and by the tests.
+Pure logic (no camera, no model, no ROS, no ssh). Used by tools/live_capture.py (`fake-arm`, `rt-roundtrip`) and by the tests.
 
 * PhaseArm: the simulated arm is driven by a RUN PHASE (seconds of motion), not by the wall clock. The phase advances only while the arm is
   not stopped; a stop freezes the pose, a release continues from the paused phase (no jump). joint_1 = q0 + amplitude * sin(2 pi phase / period).

@@ -15,9 +15,9 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-import stage14_extrinsics_tiles as X
-import stage16_board_extrinsics as B16
-import stage21_orientation as OR
+import extrinsics_tiles as X
+import board_extrinsics as B16
+import orientation as OR
 
 BOARD_IDS = (0, 1, 2, 3)
 SCHEMA = 'stage20-live/1/board-pose'

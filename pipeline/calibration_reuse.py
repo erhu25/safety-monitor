@@ -7,7 +7,7 @@ Two steps, both fail closed (a ReuseError / a 'reject' verdict means: no positio
      the operator's ROI of each camera must equal what the source recorded; the preflight file must be the one the calibration was made under
      (status pass, measurement_sha256 recomputed from its content). A hand-written {"status": "ok"} file has none of that and is refused.
   2. check_camera(): a short look at the scene (<= max_seconds / max_frames, >= min_frames independent qualified frames). Only the tags inside the
-     source ROI count, tags outside are ignored. The saved T_base_phone must explain where the board is seen: stage20_board.board_check with its unchanged
+     source ROI count, tags outside are ignored. The saved T_base_phone must explain where the board is seen: board_calibration.board_check with its unchanged
      median / p95 pixel limits (BD.PARAMS). It estimates no extrinsics and is NOT a new calibration and NOT a new 5 cm measurement.
 Nothing here writes the source files. The check is valid for the moment of start only: a camera / board / intrinsics / rotation that changed needs a new calibration.
 """
@@ -20,9 +20,9 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-import stage14_extrinsics_tiles as X
-import stage16_board_extrinsics as B16
-import stage20_board as BD
+import extrinsics_tiles as X
+import board_extrinsics as B16
+import board_calibration as BD
 
 SCHEMA = 'stage20-live/1/calibration-reuse'
 CAMERAS = ('left', 'right')

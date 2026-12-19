@@ -45,7 +45,7 @@ class FakeSSHFlowTests(unittest.TestCase):
 
             session = Session(
                 config, mode="rehearse", run_root=root / "runs",
-                live_config=ROOT / "configs" / "stage20_live.json",
+                live_config=ROOT / "configs" / "live_capture.json",
                 detector_factory=lambda run, warring: FakeDetector(warring / "current.txt"),
                 status_reader=reader, clock=clock)
             (root / "runs").mkdir()

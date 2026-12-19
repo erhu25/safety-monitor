@@ -98,7 +98,7 @@ def main() -> int:
     parser.add_argument("--mode", choices=("live", "rehearse"), required=True,
                         help="live = 兩支真手機；rehearse = 1211 錄影與模擬手臂（不連任何機器）")
     parser.add_argument("--config", type=Path, default=ROOT / "config.local.json")
-    parser.add_argument("--live-config", type=Path, default=ROOT / "configs" / "stage20_live.json")
+    parser.add_argument("--live-config", type=Path, default=ROOT / "configs" / "live_capture.json")
     parser.add_argument("--reuse-calibration", type=Path,
                         help="live 必填：已通過的校正 board_pose.json 或其 run 資料夾")
     parser.add_argument("--python", default=sys.executable,

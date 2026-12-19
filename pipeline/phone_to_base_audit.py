@@ -15,8 +15,8 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from stage14_intrinsics import git_head, prepare_output, sha256_file, StageError, versions  # noqa: E402
-import stage16_board_extrinsics as B16  # noqa: E402
+from camera_intrinsics import git_head, prepare_output, sha256_file, StageError, versions  # noqa: E402
+import board_extrinsics as B16  # noqa: E402
 
 CONVENTION = 'T_A_B maps points from frame B to frame A using column vectors'
 BOARD_FIELDS = ('board_id', 'family', 'tag_size_m', 'gap_x_m', 'gap_y_m', 'ids', 'tag_rotations_deg', 'pose_convention')

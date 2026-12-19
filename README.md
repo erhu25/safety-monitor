@@ -12,20 +12,20 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 ## 官方權重（不在 repo）
 
-只使用 Ultralytics 官方預訓練 `yolo26n-pose.pt`。由操作者從 Ultralytics 官方發行處取得，放到 `data/models/yolo26n-pose.pt`（`data/` 不入版控），並確認 SHA-256 等於 `configs/stage20_sync_3d.json` 的 `detection.model.sha256`（`eb3bb826…522a9`）。不符則偵測拒絕啟動。
+只使用 Ultralytics 官方預訓練 `yolo26n-pose.pt`。由操作者從 Ultralytics 官方發行處取得，放到 `data/models/yolo26n-pose.pt`（`data/` 不入版控），並確認 SHA-256 等於 `configs/sync_3d_tracking.json` 的 `detection.model.sha256`（`eb3bb826…522a9`）。不符則偵測拒絕啟動。
 
 ## 設定與校正
 
 1. `cp config.example.json config.local.json`：填 SSH alias、遠端工作目錄、driver 腳本與 ROS setup。`t1_probe` 開啟時每 5 秒唯讀檢查 T1 是否還在。
-2. 複製 `configs/stage20_live.json` 為 `configs/stage20_live.local.json`，填兩支手機串流位址與機型，`arm.ssh` 填手臂電腦（讀 `/joint_states`，唯讀）。
+2. 複製 `configs/live_capture.json` 為 `configs/live_capture.local.json`，填兩支手機串流位址與機型，`arm.ssh` 填手臂電腦（讀 `/joint_states`，唯讀）。
 3. 校正（2×2 AprilTag 板，ID 0–3）。校正錄製只要手機：把校正用設定的 `arm.ssh` 設為 `null`，然後：
-   `python3 pipeline/stage20_live.py --config <校正設定> record --run cal1 --duration 30`，再 `… calibrate --run cal1 --roi left=X,Y,W,H --roi right=X,Y,W,H`。通過後在 `runs/sessions/cal1/board_pose.json`。
+   `python3 pipeline/live_capture.py --config <校正設定> record --run cal1 --duration 30`，再 `… calibrate --run cal1 --roi left=X,Y,W,H --roi right=X,Y,W,H`。通過後在 `runs/sessions/cal1/board_pose.json`。
 
 ## 啟動與操作
 
 ```sh
 # 真實手機（沿用校正，啟動時短檢查）
-python3 app.py --mode live --config config.local.json --live-config configs/stage20_live.local.json --reuse-calibration runs/sessions/cal1
+python3 app.py --mode live --config config.local.json --live-config configs/live_capture.local.json --reuse-calibration runs/sessions/cal1
 # 排練：1211 錄影 + 假 ssh，不連任何機器
 SAFETY_MONITOR_PYTHON=.venv/bin/python rehearsal/run.sh full   # 另有 stop | crash | t1down
 ```

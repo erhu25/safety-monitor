@@ -27,7 +27,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'pipeline'), str(ROOT / 'pipeline')]
 import phone_intrinsics as PI  # noqa: E402
-import stage18_risk_integration as ri  # noqa: E402
+import risk_integration as ri  # noqa: E402
 from ws_perception.point_tracking_3d import CameraModel, GeometryError, GlobalIdentity, PersonScale, PointTracker3D, ray_gap, solve_body_points  # noqa: E402
 
 SCHEMA = 'stage20-sync-3d/1'
@@ -95,7 +95,7 @@ def load_config(path, live_config=None):
     if tt['mode'] == 'explicit_offset' and not ri._fin(tt.get('media_time_of_trajectory_start_s')):
         _fail('trajectory_time.media_time_of_trajectory_start_s required for explicit_offset')
     cfg['_config_sha256'] = sha(path)
-    cfg['_live_config'] = str(live_config or os.environ.get('STAGE20_LIVE_CONFIG') or ROOT / 'configs' / 'stage20_live.json')
+    cfg['_live_config'] = str(live_config or os.environ.get('STAGE20_LIVE_CONFIG') or ROOT / 'configs' / 'live_capture.json')
     return cfg
 
 
@@ -675,7 +675,7 @@ class MotionRecorder:
 
 class FrameTracker:
     """Stateful per-frame core of track_and_score (AIO-308): association, 3-D observation, global id, Kalman filter and scoring of ONE frame per call.
-    The batch function below and the realtime monitor (tools/stage20_realtime.py) both run exactly this code. keep=False (realtime) does not
+    The batch function below and the realtime monitor (tools/realtime_monitor.py) both run exactly this code. keep=False (realtime) does not
     accumulate the validation rows / associated pairs, so memory stays bounded."""
 
     def __init__(self, cams, cfg, score_fn, planes=None, keep=True):
@@ -845,7 +845,7 @@ class FrameTracker:
 
 
 def track_and_score(frames, cams, cfg, score_fn, planes=None):
-    """Shared by the file workflow and the live workflow (tools/stage20_live.py). frames: [{'tau', 'left': sample|None, 'right': sample|None}]
+    """Shared by the file workflow and the live workflow (tools/live_capture.py). frames: [{'tau', 'left': sample|None, 'right': sample|None}]
     in time order, every detection carrying 'pid', 'hh' and 'mid'. score_fn(xyz, speed, tau) -> (score dict with 'distance_m' and 'buffers', reason).
     Returns (rows, two-view validation rows, association count, associated pairs)."""
     ft = FrameTracker(cams, cfg, score_fn, planes)
@@ -862,7 +862,7 @@ def evaluate(cfg, out, src=None):
         _fail('stage18 config SHA mismatch')
     c18 = ri.load_config(c18_path)
     raw, res18 = ri.load_inputs(c18)
-    R19 = _load_module('stage19_risk_reevaluation', ROOT / 'pipeline' / 'stage19_risk_reevaluation.py')
+    R19 = _load_module('risk_reevaluation', ROOT / 'pipeline' / 'risk_reevaluation.py')
     c19_path = rel(cfg['stage19_config'])
     if sha(c19_path) != cfg['stage19_config_sha256']:
         _fail('stage19 config SHA mismatch')
@@ -1055,7 +1055,7 @@ def draw_figures(ev, out, cfg):
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
-    import stage18_danger_zone as dz
+    import danger_zone as dz
     rows = [r for r in ev['rows'] if r.get('score')]
     fig, axs = plt.subplots(1, 2, figsize=(16, 6.5))
     for ax, pt in zip(axs, ('hip', 'head')):
@@ -1301,7 +1301,7 @@ def cmd_evaluate(cfg, a):
     files = {str(f.relative_to(out)): sha(f) for f in sorted(out.rglob('*')) if f.is_file()}
     wjson(out / 'manifest.json', {'schema': SCHEMA + '/manifest', 'outputs_sha256': files, 'inputs_sha256': result['inputs_sha256'],
                                   'sync_and_detection_inputs': {'directory': ri.relstr(src), 'sha256': input_files},
-                                  'tool_sha256': {'stage20_sync_3d.py': sha(Path(__file__)), 'point_tracking_3d.py': sha(ROOT / 'pipeline/ws_perception/point_tracking_3d.py')},
+                                  'tool_sha256': {'sync_3d_tracking.py': sha(Path(__file__)), 'point_tracking_3d.py': sha(ROOT / 'pipeline/ws_perception/point_tracking_3d.py')},
                                   'head': result['head'], 'git_status_short_lines': len(ri.git('status', '--short').splitlines())}, indent=2)
     print(json.dumps(clean({'candidate_totals': result['candidate_totals'], 'candidate_alerts': result['candidate_alerts'], 'two_view_validation_n': len(val)}), indent=1))
     return 0
@@ -1310,7 +1310,7 @@ def cmd_evaluate(cfg, a):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--config', required=True)
-    ap.add_argument('--live-config', help='live config that holds the selected phone model of each camera (default: $STAGE20_LIVE_CONFIG or configs/stage20_live.json)')
+    ap.add_argument('--live-config', help='live config that holds the selected phone model of each camera (default: $STAGE20_LIVE_CONFIG or configs/live_capture.json)')
     ap.add_argument('--output-dir', help='run directory, a direct child of config.output_root (not needed for check)')
     sub = ap.add_subparsers(dest='cmd', required=True)
     sub.add_parser('check')

@@ -564,7 +564,7 @@ def build(args):
         'inputs': {'urdf': {'path': str(urdf_path), 'sha256': sha256_file(urdf_path)}, 'trajectory': {'path': str(traj_path), 'sha256': sha256_file(traj_path)},
                    'trajectory_provenance_in_file': traj['provenance'],
                    'collision_meshes': {g['filename']: g['sha256'] for g in geoms}},
-        'tool': {'path': 'pipeline/stage18_danger_zone.py', 'sha256': sha256_file(Path(__file__)), 'python': sys.version.split()[0]},
+        'tool': {'path': 'pipeline/danger_zone.py', 'sha256': sha256_file(Path(__file__)), 'python': sys.version.split()[0]},
         'trajectory_reconstruction': {'source': 'file goal.trajectory (reconstructed_from_historical_move_event, 2 points at 0.000 s and 3.060 s), not a recorded full robot path',
                                       'points': [{'t_s': p['t_s'], 'positions_rad': p['positions'], 'velocities_rad_s': p['velocities']} for p in pts],
                                       'joint_names': traj['joint_names']},

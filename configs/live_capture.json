@@ -1,7 +1,7 @@
 {
   "schema": "stage20-live-config/1",
   "ticket": "AIO-289",
-  "base_config": "configs/stage20_sync_3d.json",
+  "base_config": "configs/sync_3d_tracking.json",
   "base_config_note": "cameras.*.video, model, association, observation, filter, stage 18 / 19 settings and the output root are taken from the file workflow config, unchanged. cameras.*.camera_info of that file belongs to the 1211 FILE workflow only: the live workflow (check-live / record / rehearse / evaluate) never reads it (AIO-293)",
   "blob_root": "runs/recordings",
   "blob_root_note": "the large <camera>.mjpeg files go to <blob_root>/<run>/ (data/ is not in git); everything else of a run goes to the output root",

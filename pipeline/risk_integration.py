@@ -20,8 +20,8 @@ import sys
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import stage18_danger_zone as dz  # noqa: E402
-import stage18_stop_signal as sg  # noqa: E402
+import danger_zone as dz  # noqa: E402
+import stop_signal as sg  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = 'stage18-risk-integration/1'
@@ -631,8 +631,8 @@ def write_manifest(cfg, out, sig_run, run):
     man = {'schema': 'stage18-risk-integration-manifest/1', 'run': run, 'effective_cwd': str(Path.cwd()), 'git_head': git('rev-parse', 'HEAD'),
            'git_status_short': git('status', '--short').splitlines(),
            'inputs_sha256': {k: sha256_file(rel(ins[k])) for k in ('urdf', 'goal', 'stop_signal_config', 'real_raw_detections', 'real_result')},
-           'code_sha256': {f'pipeline/{n}.py': sha256_file(ROOT / 'pipeline' / f'{n}.py') for n in ('stage18_risk_integration', 'stage18_danger_zone', 'stage18_stop_signal')},
-           'config_sha256': sha256_file(ROOT / 'configs' / 'stage18_risk_integration.json'),
+           'code_sha256': {f'pipeline/{n}.py': sha256_file(ROOT / 'pipeline' / f'{n}.py') for n in ('risk_integration', 'danger_zone', 'stop_signal')},
+           'config_sha256': sha256_file(ROOT / 'configs' / 'risk_integration.json'),
            'signal_dir_link': relstr(sig_run), 'outputs_sha256': files, 'manifest_note': 'manifest does not hash itself'}
     (out / 'manifest.json').write_text(json.dumps(man, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
 

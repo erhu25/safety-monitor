@@ -21,7 +21,7 @@ import threading
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-LOG = logging.getLogger('stage18_stop_signal')
+LOG = logging.getLogger('stop_signal')
 
 SCHEMA = 'stage18-stop-signal/1'
 CONFIG_SCHEMA = 'stage18-stop-signal-config/1'

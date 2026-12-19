@@ -1,6 +1,6 @@
 """Stage 19 slice 2 (AIO-288): wire the validated T_base_phone into the stage 18 offline risk flow and re-read the saved real 1211 detections.
 
-Thin wrapper only. Head/hip rules, evaluate_point, risk factors and DangerZone all come from stage18_risk_integration (unchanged).
+Thin wrapper only. Head/hip rules, evaluate_point, risk factors and DangerZone all come from risk_integration (unchanged).
 Offline, standard library + numpy (via the slice-1 audit). No model run, no arm / ROS, no /set_event, no push.
 Extrinsics being available removes ONLY the missing_T_base_phone / no_base_link_extrinsic reasons. The saved real data are 2D pixels with
 video media time, so every real point stays not_evaluated (no 3D / depth, no video<->trajectory time alignment): xyz_base=null, risk=null.
@@ -18,9 +18,9 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'pipeline'))
-import stage18_risk_integration as ri  # noqa: E402
+import risk_integration as ri  # noqa: E402
 
-_spec = importlib.util.spec_from_file_location('stage19_phone_to_base_audit', ROOT / 'pipeline' / 'stage19_phone_to_base_audit.py')
+_spec = importlib.util.spec_from_file_location('phone_to_base_audit', ROOT / 'pipeline' / 'phone_to_base_audit.py')
 A = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(A)
 import numpy as np  # noqa: E402

@@ -2,8 +2,8 @@
   "schema": "stage19-risk-reevaluation-config/1",
   "ticket": "AIO-288",
   "output_root": "runs/stage19",
-  "stage18_config": "configs/stage18_risk_integration.json",
-  "stage18_config_sha256": "3c7d5d72ca6f795c68ffc3d65a9551efe090fab1eef9ceda434a5d1e75e231db",
+  "stage18_config": "configs/risk_integration.json",
+  "stage18_config_sha256": "8c554d01eb7cc0d2b532a55a768be8995b223fc3d15b6cc822ce0084db7ef614",
   "extrinsics": {
     "phone_to_base": "inputs/phone_to_base.json",
     "phone_to_base_sha256": "5dc7e87396ac5cc340ce304e8e0a18ec979663520cf8f4935fae6e4864416f28",

@@ -7,7 +7,7 @@
     "urdf_sha256": "4d27684b6bd110225db4e0ad62a8c8b16913a6f5787d0ad99c501144466ae9d5",
     "goal": "inputs/tm20s/tm20s_follow_joint_trajectory_sample.json",
     "goal_sha256": "a0a7e4e54ef0be6a35e6060a6a3869783a2df1946fc36b0f2691ccd60e5eb0f1",
-    "stop_signal_config": "configs/stage18_stop_signal.json",
+    "stop_signal_config": "configs/stop_signal.json",
     "real_raw_detections": "evidence/stage17-tracking-alerts/AIO-279-20261211T221801Z/real/raw_detections.json",
     "real_raw_detections_sha256": "c85334a4a2bc9fbdc15870c321010ac0dd7cb2f3c79b04364f150573cda00851",
     "real_result": "evidence/stage17-tracking-alerts/AIO-279-20261211T221801Z/real/result.json",

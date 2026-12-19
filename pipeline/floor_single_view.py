@@ -1,7 +1,7 @@
 """Stage 20 / AIO-370: position of a person that ONE phone sees, from its ankles and the floor plane (pure logic: numpy only, no camera, no ROS).
 
 Why: a person seen by one phone whose head / hip are hidden has no 3-D position, and the realtime rule calls that `unknown` = a person is present
-(stage20_realtime, reason person_without_reliable_3d_position). A person sitting 2 m away therefore kept the arm driver off (run aio370-rt7).
+(realtime_monitor, reason person_without_reliable_3d_position). A person sitting 2 m away therefore kept the arm driver off (run aio370-rt7).
 
 What this does, and ONLY this: decide whether such a person is FAR. It never says "inside", never gives a global id, never feeds the Kalman filter,
 and it does not touch the two-phone path, the 0.2 m stop buffer, the 5 cm target or the predictive rule.

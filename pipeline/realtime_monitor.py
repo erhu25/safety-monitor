@@ -1,8 +1,8 @@
 """Stage 20 (AIO-308): continuous per-frame tracking and a MOCK stop signal while the recording is still running.
 
-Pure logic, no camera, no model, no ROS, no ssh: the caller (tools/stage20_live.py `realtime` / `rt-rehearse`) feeds detections of new frames
+Pure logic, no camera, no model, no ROS, no ssh: the caller (tools/live_capture.py `realtime` / `rt-rehearse`) feeds detections of new frames
 (`RealtimeMonitor.ingest`) and calls `advance(now)`; the module runs the SAME per-frame core as the file / live evaluation
-(stage20_sync_3d.FrameTracker: association, 3-D observation, global person id from AIO-307, Kalman filter, danger-zone score) and keeps one
+(sync_3d_tracking.FrameTracker: association, 3-D observation, global person id from AIO-307, Kalman filter, danger-zone score) and keeps one
 decision state: clear / danger / unknown.
 
 Rules (all of them are decisions of this stage, none is measured on a real site):
@@ -17,7 +17,7 @@ The mock stop only appends rows to stop_events.jsonl: nothing is sent to the arm
 
 Distance (AIO-334): every frame decision also carries `min_distance_m`, the CONTACT distance: the smallest distance of any scored body point (head / hip
 keypoint estimate: a point, the body width is not modelled) to the solid link boxes of the arm at the CURRENT pose, as defined by
-stage18_danger_zone.distance_to_obb (0 = on / inside the box; the stop buffers 0.10 / 0.20 m are NOT part of it). With the swept-zone arm of
+danger_zone.distance_to_obb (0 = on / inside the box; the stop buffers 0.10 / 0.20 m are NOT part of it). With the swept-zone arm of
 stage22_closed_loop the score's `distance_m` is the minimum over the future 5 s samples, which is NOT contact, so `distance_current_m` is used; an
 arm source without it (ArmTimeline) gives its window distance (`distance_basis` says which). No scored point = None = unknown, never 'far'.
 The stop rules do not use it.
@@ -33,10 +33,10 @@ import time
 
 import numpy as np
 
-import stage20_floor_single as FS
-import stage20_predictive as PRED
-import stage20_sync_3d as S
-import stage20_warning as WARN
+import floor_single_view as FS
+import motion_prediction as PRED
+import sync_3d_tracking as S
+import warning_reader as WARN
 
 SCHEMA = 'stage20-realtime/1'
 CAMERAS = S.CAMERAS
@@ -136,7 +136,7 @@ class MockStop:
 
 class RealtimeMonitor:
     """cams: {camera: CameraModel}; base: the stage 20 base config (filter / observation / association / detection / identity); c18: stage 18 config;
-    score_fn(xyz, speed, tau) -> (score, reason) like stage20_live.live_score; rt: config.realtime; cameras: the cameras that must deliver."""
+    score_fn(xyz, speed, tau) -> (score, reason) like live_capture.live_score; rt: config.realtime; cameras: the cameras that must deliver."""
 
     def __init__(self, cams, base, c18, score_fn, rt, cameras=CAMERAS, out_dir=None, clock=time.monotonic, planes=None, arm_fresh_fn=None, stop=None, predictor=None, warning=None, warring=None, floor_single=None):
         check_config(rt, [float(b) for b in c18['zone']['buffers_m']])
@@ -148,17 +148,17 @@ class RealtimeMonitor:
         self.ids = {c: S.LocalIdAssigner(c, base['detection']['pairing']) for c in CAMERAS}
         self.queue = {c: collections.deque() for c in self.cameras}
         self.arm_fresh_fn = arm_fresh_fn
-        # AIO-357: predictor(tau, now) -> estimated arm envelope (stage20_predictive.arm_envelope). rt['predictive'] present and enabled = the decision consumes it.
+        # AIO-357: predictor(tau, now) -> estimated arm envelope (motion_prediction.arm_envelope). rt['predictive'] present and enabled = the decision consumes it.
         pc = rt.get('predictive')
         self.pred_params = PRED.check_params(pc) if pc and pc.get('enabled', True) else None
         self.predictor = predictor
-        # AIO-358: warning release gate. warning = object with read(now) -> {'status': clear|person|unknown, ...} (stage20_warning.FixtureWarningReader).
+        # AIO-358: warning release gate. warning = object with read(now) -> {'status': clear|person|unknown, ...} (warning_reader.FixtureWarningReader).
         # rt['warning'] enabled = the mock stop is released only while the warning says clear (fresh); no reader then = unknown = never released. Absent / disabled = old behaviour.
         wc = rt.get('warning')
         self.warning_on = bool(wc and wc.get('enabled'))
         self.warning = warning
         self.last_warning = None
-        self.warring = warring      # AIO-367: stage20_warring_writer.WarringWriter or None (local file output only)
+        self.warring = warring      # AIO-367: warning_writer.WarringWriter or None (local file output only)
         self.frame_pred_danger = {}        # person -> predicted-overlap record of the newest processed frame
         # AIO-370 (Owner 2026-12-16): rt['confirm'] enabled = only a point inside stop_buffer_m (the forced-stop distance), a source fault and a person lost while
         # inside engage the stop at once; every other person-derived trigger (inside confirm.buffer_m, predicted overlap, seen but not located / not scored /
@@ -173,7 +173,7 @@ class RealtimeMonitor:
         # no buffer zone, no conservative shift, no predictive check; a detection one phone sees without any position is recorded and does not count.
         self.sv_lenient = bool((rt.get('single_view_lenient') or {}).get('enabled'))
         self.frame_single, self.frame_ignored = set(), 0
-        # AIO-370: stage20_floor_single.FloorSingleView or None. A person ONE phone sees without a reliable 3-D position stays `unknown` unless this judges it FAR
+        # AIO-370: floor_single_view.FloorSingleView or None. A person ONE phone sees without a reliable 3-D position stays `unknown` unless this judges it FAR
         # (ankles on the floor plane, conservative distance to the arm above the candidate threshold). None = AIO-308 behaviour. It never makes anyone a danger
         # and never touches a person that has a global id (two-phone path, torso prior, predictive rule: unchanged).
         self.floor_single = floor_single

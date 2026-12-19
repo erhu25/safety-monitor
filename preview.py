@@ -82,7 +82,7 @@ class Preview:
         try:
             import cv2
             import pose_draw
-            import stage21_orientation as OR
+            import orientation as OR
 
             value = json.loads((self.realtime_dir(run) / f"live_{camera}.json")
                                .read_text(encoding="utf-8"))

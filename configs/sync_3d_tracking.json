@@ -2,10 +2,10 @@
   "schema": "stage20-sync-3d-config/1",
   "ticket": "AIO-289",
   "output_root": "runs/sessions",
-  "stage18_config": "configs/stage18_risk_integration.json",
-  "stage18_config_sha256": "3c7d5d72ca6f795c68ffc3d65a9551efe090fab1eef9ceda434a5d1e75e231db",
-  "stage19_config": "configs/stage19_risk_reevaluation.json",
-  "stage19_config_sha256": "f5de1629210be45d7b77204b915228799f8ff0d36054eb35e711f8b511a3cde0",
+  "stage18_config": "configs/risk_integration.json",
+  "stage18_config_sha256": "8c554d01eb7cc0d2b532a55a768be8995b223fc3d15b6cc822ce0084db7ef614",
+  "stage19_config": "configs/risk_reevaluation.json",
+  "stage19_config_sha256": "165894439c3630673ff1f99658e07c0b4b6e9e52e266d797765f1fe15575fc28",
   "cameras": {
     "left": {
       "video": "data/recordings/stage14-input/1211/Left.mp4",

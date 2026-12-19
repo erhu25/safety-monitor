@@ -87,7 +87,7 @@ class SessionTests(unittest.TestCase):
             return heartbeat(self.seq, self.seq + 3, human=self.occupied, age=age)
 
         return Session(self.config, mode=mode, run_root=Path(self.tmp.name),
-                       live_config=ROOT / "configs" / "stage20_live.json",
+                       live_config=ROOT / "configs" / "live_capture.json",
                        detector_factory=factory, starter=self.starter, status_reader=reader,
                        t1_probe=lambda: self.t1, clock=lambda: self.t, **extra)
 
@@ -120,7 +120,7 @@ class SessionTests(unittest.TestCase):
 
     def test_live_mode_without_a_calibration_to_reuse_is_refused(self):
         session = Session(self.config, mode="live", run_root=Path(self.tmp.name),
-                          live_config=ROOT / "configs" / "stage20_live.json",
+                          live_config=ROOT / "configs" / "live_capture.json",
                           starter=self.starter, reuse_calibration=None)
         self.start(session)
         session.join(10)

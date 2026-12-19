@@ -36,20 +36,20 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'pipeline'), str(ROOT / 'pipeline')]
 import joint_state_recorder as jsr  # noqa: E402
 import phone_intrinsics as PI  # noqa: E402
 import phone_stream_recorder as psr  # noqa: E402
-import stage18_danger_zone as dz  # noqa: E402
-import stage18_risk_integration as ri  # noqa: E402
-import stage20_board as BD  # noqa: E402
-import stage20_predictive as PRED  # noqa: E402
-import stage20_realtime as RT  # noqa: E402
-import stage20_reuse as RU  # noqa: E402
-import stage20_roundtrip as RR  # noqa: E402
-import stage20_sync_3d as S  # noqa: E402
-import stage20_warning as WARN  # noqa: E402
-import stage20_warring_writer as WW  # noqa: E402
-import stage20_arm_hold as HOLD  # noqa: E402
-import stage20_floor_single as FS  # noqa: E402
-import stage21_orientation as OR  # noqa: E402
-import stage30_network as NW  # noqa: E402
+import danger_zone as dz  # noqa: E402
+import risk_integration as ri  # noqa: E402
+import board_calibration as BD  # noqa: E402
+import motion_prediction as PRED  # noqa: E402
+import realtime_monitor as RT  # noqa: E402
+import calibration_reuse as RU  # noqa: E402
+import roundtrip_rehearsal as RR  # noqa: E402
+import sync_3d_tracking as S  # noqa: E402
+import warning_reader as WARN  # noqa: E402
+import warning_writer as WW  # noqa: E402
+import arm_pose_hold as HOLD  # noqa: E402
+import floor_single_view as FS  # noqa: E402
+import orientation as OR  # noqa: E402
+import network_check as NW  # noqa: E402
 
 SCHEMA = 'stage20-live/1'
 CONFIG_SCHEMA = 'stage20-live-config/1'
@@ -562,7 +562,7 @@ def do_record(cfg, run_name, urls, arm_cmd_args, duration_s=None, rehearsal=None
                'arm': arm_doc, 'rehearsal': rehearsal, 'intrinsics': {c: i.record() for c, i in intr.items()},
                'rotation_deg': {} if rehearsal else OR.camera_rotations(cfg, list(urls)),
                'network': network,
-               'rotation_note': 'AIO-311: clockwise degrees applied to every decoded frame of this camera (stage21_orientation.decode); the blobs are raw. Absent / {} = 0.'}
+               'rotation_note': 'AIO-311: clockwise degrees applied to every decoded frame of this camera (orientation.decode); the blobs are raw. Absent / {} = 0.'}
     S.wjson(run / 'session.json', session, indent=1)
     ok_cams = all(s['frames'] > 0 for s in summaries.values())
     ok_arm = arm_doc is None or bool(arm_doc['summary'] and arm_doc['summary']['joint_states'])
@@ -911,7 +911,7 @@ class StreamingArm(ArmTimeline):
         return self._rows[-1][0] if self._rows else None
 
     def predict(self, tau, now, params):
-        """AIO-357: ESTIMATED arm range over [tau, tau + horizon] from the joint velocity (see stage20_predictive). Never available for a stale source
+        """AIO-357: ESTIMATED arm range over [tau, tau + horizon] from the joint velocity (see motion_prediction). Never available for a stale source
         (older than stale_s at `now`: the horizon does not extend the life of a source), for a time that went backwards, or without a velocity."""
         if not self._raw:
             return {'available': False, 'reason': 'arm_no_sample', 'basis': 'estimated'}
@@ -1494,7 +1494,7 @@ def do_realtime(cfg, run_name, urls, arm_cmd_args, duration_s=None, rehearsal=No
         _fail(f'run name already used, nothing overwritten: {run_name}')
     intr = intrinsics_for(cfg, list(CAMERAS))     # both cameras need a selected phone model, never a default
     infos = {c: i.camera_info() for c, i in intr.items()}
-    R19 = S._load_module('stage19_risk_reevaluation', ROOT / 'pipeline' / 'stage19_risk_reevaluation.py')
+    R19 = S._load_module('risk_reevaluation', ROOT / 'pipeline' / 'risk_reevaluation.py')
     try:
         ext = R19.load_extrinsics(R19.load_config(rel(base['stage19_config'])))
     except R19.ReevalError as e:
@@ -1548,7 +1548,7 @@ def do_realtime(cfg, run_name, urls, arm_cmd_args, duration_s=None, rehearsal=No
     blob_dir = rel(cfg['blob_root']).resolve() / run_name
     stop_ev, box = threading.Event(), {}
     meta = {'schema': RT.SCHEMA + '/meta', 'run': run_name, 'head': ri.git('rev-parse', 'HEAD'), 'claim': RT.CLAIM, 'physical_stop': 'mock', 'config_sha256': cfg['_sha256'],
-            'source_sha256': {n: S.sha(ROOT / 'pipeline' / n) for n in ('stage20_realtime.py', 'stage20_sync_3d.py', 'stage20_live.py')}, 'rehearsal': rehearsal,
+            'source_sha256': {n: S.sha(ROOT / 'pipeline' / n) for n in ('realtime_monitor.py', 'sync_3d_tracking.py', 'live_capture.py')}, 'rehearsal': rehearsal,
             'extrinsics': {'source': 'historical', 'config': base['stage19_config'], 'valid_for_this_run': False, 'acknowledged_by_operator': False,
                            'note': 'REHEARSAL: T_base_phone is the 1211 calibration that belongs to the replayed 1211 videos; not a new calibration'} if init is None and reuse is None else
                           {'source': 'reused_calibration', 'file': REUSE_RESULT, 'valid_for_this_run': True, 'calibration_source': reuse['doc']['source'],
@@ -1722,7 +1722,7 @@ def scale_detection(d, k):
 
 
 BOARD_POSE = 'board_pose.json'
-HISTORICAL_SOURCE = 'historical_1211_extrinsics (configs/stage19_risk_reevaluation.json); NOT recomputed from this run: run the calibrate step'
+HISTORICAL_SOURCE = 'historical_1211_extrinsics (configs/risk_reevaluation.json); NOT recomputed from this run: run the calibrate step'
 
 
 BOARD_PREFLIGHT = 'board_preflight.json'
@@ -1852,7 +1852,7 @@ def require_board_init(run, session, base, bp):
 
 def board_inputs(base):
     """T_base_board (never changed) and the board layout, from the same pinned board_to_base.json that the historical extrinsics chain uses."""
-    R19 = S._load_module('stage19_risk_reevaluation', ROOT / 'pipeline' / 'stage19_risk_reevaluation.py')
+    R19 = S._load_module('risk_reevaluation', ROOT / 'pipeline' / 'risk_reevaluation.py')
     c19 = R19.load_config(rel(base['stage19_config']))
     p = rel(c19['extrinsics']['board_to_base'])
     if S.sha(p) != c19['extrinsics']['board_to_base_sha256']:
@@ -1951,7 +1951,7 @@ def cmd_calibrate(cfg, a):
     print('\n'.join(pf['operator_text']), file=sys.stdout if pf_ok else sys.stderr)
     prev_f = run / BOARD_POSE
     prev = json.loads(prev_f.read_text(encoding='utf-8')) if prev_f.is_file() else None
-    R19 = S._load_module('stage19_risk_reevaluation', ROOT / 'pipeline' / 'stage19_risk_reevaluation.py')
+    R19 = S._load_module('risk_reevaluation', ROOT / 'pipeline' / 'risk_reevaluation.py')
     hist = R19.load_extrinsics(R19.load_config(rel(base['stage19_config'])))
     doc = {'schema': BD.SCHEMA, 'run': run.name, 'head': ri.git('rev-parse', 'HEAD'), 'ticket': 'AIO-303',
            'claim': 'T_base_phone recomputed from the board tags in this run\'s frames; still unverified against a 5 cm measurement; T_base_board and the intrinsics are unchanged inputs',
@@ -2053,7 +2053,7 @@ def evaluate(cfg, run, reuse_source=None):
     base, tcfg = cfg['_base'], cfg['time']
     session = load_session(run)
     c18 = ri.load_config(rel(base['stage18_config']))
-    R19 = S._load_module('stage19_risk_reevaluation', ROOT / 'pipeline' / 'stage19_risk_reevaluation.py')
+    R19 = S._load_module('risk_reevaluation', ROOT / 'pipeline' / 'risk_reevaluation.py')
     try:
         ext = R19.load_extrinsics(R19.load_config(rel(base['stage19_config'])))
     except R19.ReevalError as e:

@@ -1,7 +1,7 @@
 """AIO-357: short-horizon predictive overlap between the ESTIMATED arm range and the ESTIMATED person range (MOCK stop only).
 
 Pure logic (numpy + stage18 forward kinematics): no ROS, no ssh, nothing is sent to the arm. Read-only inputs: /joint_states rows (position rad,
-velocity rad/s) and the person-motion records of stage20_sync_3d.MotionRecorder (AIO-356).
+velocity rad/s) and the person-motion records of sync_3d_tracking.MotionRecorder (AIO-356).
 
 Time base: tau = the frame time (session seconds, ROG receive time). Every sample offset s in [0, horizon] means the instant tau + s, for the arm AND the
 person: the arm joints are extrapolated from the newest arm sample (time t_a) to tau + s, the person goes linearly from its filtered position to the
@@ -18,7 +18,7 @@ import math
 
 import numpy as np
 
-import stage18_danger_zone as dz
+import danger_zone as dz
 
 SCHEMA = 'stage20-predictive/1'
 JOINT_UNITS = {'position': 'rad', 'velocity': 'rad/s'}

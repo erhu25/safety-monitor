@@ -24,7 +24,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from stage14_intrinsics import (jsonable, git_head, prepare_output, sha256_file, stats, versions, write_json, write_video,  # noqa: E402
+from camera_intrinsics import (jsonable, git_head, prepare_output, sha256_file, stats, versions, write_json, write_video,  # noqa: E402
                                       StageError)
 
 SCHEMA = 'stage14-extrinsics-tiles/1'

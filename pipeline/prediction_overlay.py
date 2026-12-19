@@ -135,7 +135,7 @@ class Scene:
 
     def __init__(self, doc):
         from ws_perception.point_tracking_3d import CameraModel
-        import stage18_danger_zone as dz
+        import danger_zone as dz
         self.dz = dz
         self.cams = {c: CameraModel.build(c, v['K'], v['D'], np.array(v['T_base_phone'], float), v['size']) for c, v in doc['cameras'].items()}
         self.model, self._fk, self._geoms, self._box = dz.parse_urdf(doc['urdf']), {}, None, {}

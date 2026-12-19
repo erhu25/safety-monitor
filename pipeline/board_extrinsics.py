@@ -1,6 +1,6 @@
 """Stage 16 slice 2 (AIO-274): tabletop 2x2 AprilTag 36h11 board, independent dual-camera extrinsics, external comparison, floor-tile rejection evidence.
 
-Offline, bounded, diagnostic only. Reuses the Stage 14 geometry/gates (stage14_extrinsics_tiles) and the AIO-273 intrinsics report (bound by SHA256,
+Offline, bounded, diagnostic only. Reuses the Stage 14 geometry/gates (extrinsics_tiles) and the AIO-273 intrinsics report (bound by SHA256,
 K/D never rewritten). world_transform_enabled and metric_calibration_passed are always false and the physical stop stays mock. Every pose here is in the
 board (marker) frame and is NOT connected to the robot arm.
 
@@ -25,8 +25,8 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from stage14_intrinsics import git_head, prepare_output, sha256_file, stats, versions, write_json, StageError  # noqa: E402
-import stage14_extrinsics_tiles as X  # noqa: E402
+from camera_intrinsics import git_head, prepare_output, sha256_file, stats, versions, write_json, StageError  # noqa: E402
+import extrinsics_tiles as X  # noqa: E402
 
 SCHEMA = 'stage16-board-extrinsics/1'
 CONFIG_SCHEMA = 'stage16-board-extrinsics-config/1'
