@@ -1,0 +1,16 @@
+{
+  "ssh_host": "rehearsal-arm",
+  "ssh_user": null,
+  "ssh_command": ["python3", "rehearsal/fake_ssh.py"],
+  "workspace": "/tmp/safety-monitor-rehearsal/tm20s_ws",
+  "driver_script": "/tmp/safety-monitor-rehearsal/sensor_bringup/start_robot.sh",
+  "ros_setup": [
+    "/opt/ros/humble/setup.bash",
+    "/tmp/safety-monitor-rehearsal/tm_ws/install/setup.bash",
+    "/tmp/safety-monitor-rehearsal/tm20s_ws/install/setup.bash"
+  ],
+  "ros_domain_id": 42,
+  "map_ready_pattern": "\\bprocess started with pid \\[\\d+\\]",
+  "scan_complete_pattern": "^COMPLETE$",
+  "t1_probe": true
+}

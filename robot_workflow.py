@@ -7,12 +7,10 @@ import logging
 import os
 from pathlib import Path, PurePosixPath
 import re
-import select
 import shlex
 import stat
 import subprocess
 import sys
-import termios
 import time
 from typing import Callable, Protocol
 from uuid import uuid4
@@ -25,12 +23,20 @@ from robot_commands import (
 
 POLL_S = 0.1
 CLEAR_S = 3.0
-HOLD_REASONS = {"occupied", "clear_count_mismatch", "awaiting_progress"}
+# Anything that is not a fresh, valid, clear sample counts as "a person is there".
+HOLD_REASONS = {"occupied", "clear_count_mismatch", "awaiting_progress", "missing_or_invalid",
+                "heartbeat_timeout", "no_new_frame", "input_stale", "regression",
+                "invalid_clock"}
+STEP_ORDER = ("T2", "T3", "T4", "T5")
 SUPERVISOR = Path(__file__).with_name("process_supervisor.py")
 
 
 class WorkflowError(RuntimeError):
     pass
+
+
+class UnexpectedExit(WorkflowError):
+    """A step ended by itself before it reported completion. Never retried."""
 
 
 class Process(Protocol):
@@ -162,6 +168,9 @@ class Workflow:
         self.completed = False
         self.fault: str | None = None
         self.hold_reason: str | None = None
+        self.last_reason: str | None = None
+        self.step_state = {step: "pending" for step in STEP_ORDER}
+        self.stopped_by_user = False
 
     def launch(self, step: str, *, anchor_session: str = "",
                scan_recording: str | None = None) -> None:
@@ -173,6 +182,10 @@ class Workflow:
         logging.info("目前步驟 %s %s", step, spec.name)
         self.active[step] = ActiveStep(self.start(step, args))
         self.stage = step
+        self.step_state[step] = "running"
+        if step == "T3":
+            self.step_state["T4"] = "pending"
+            self.step_state["T5"] = "pending"
 
     def stop_steps(self, *steps_to_stop: str, check_exit: bool = False) -> None:
         error = None
@@ -240,11 +253,12 @@ class Workflow:
             or step == "T5" and active.complete and bool(active.path)
         )
         if code or not complete:
-            raise WorkflowError(
+            raise UnexpectedExit(
                 f"{step} 在確認完成前結束（exit {code}）。"
                 "請確認遙控器設定、控制器狀態及上方程序輸出。"
             )
         active.exited = True
+        self.step_state[step] = "done"
 
     def stop_pick(self) -> None:
         pick = self.active.get("T5")
@@ -259,6 +273,7 @@ class Workflow:
             self.check_exit("T5", pick, code)
             return
         del self.active["T5"]
+        self.step_state["T5"] = "paused"
         if pick.process.may_have_started:
             self.awaiting_empty_gripper = True
             logging.warning("T5 已停止，夾爪可能仍夾著工件。請現場確認手臂停穩、工件狀態，並確認夾爪為空。")
@@ -276,9 +291,14 @@ class Workflow:
             self.stop_pick()
         elif self.stage == "T4":
             self.stop_steps("T4", "T3", check_exit=True)
+            self.step_state["T4"] = "paused"
+            self.step_state["T3"] = "paused"
             self.stage = "T3"
         else:
-            self.stop_steps(self.stage, check_exit=True)
+            stopped = self.stage
+            self.stop_steps(stopped, check_exit=True)
+            if self.step_state[stopped] != "done":
+                self.step_state[stopped] = "paused"
 
     def advance(self) -> None:
         if self.stage not in self.active:
@@ -301,11 +321,44 @@ class Workflow:
             self.completed = True
             logging.info("T5 完成 %s", self.active["T5"].path)
 
+    def user_stop(self) -> None:
+        """Stop only the current T2-T5 step(s). The operator started T1 and keeps it."""
+        self.stopped_by_user = True
+        t5_started = "T5" in self.active and self.active["T5"].process.may_have_started
+        self.close()
+        for step, state in self.step_state.items():
+            if state == "running":
+                self.step_state[step] = "paused"
+        if t5_started:
+            logging.warning("T5 已由使用者停止，夾爪可能仍夾著工件。請現場確認手臂停穩與夾爪狀態。")
+
+    def clear_remaining(self, now: float) -> float | None:
+        """Seconds of continuous clear still needed, None while not counting."""
+        if self.clear_since is None or self.completed or self.fault is not None:
+            return None
+        return max(0.0, CLEAR_S - (now - self.clear_since))
+
+    def view(self, now: float) -> dict:
+        return {
+            "stage": self.stage, "steps": dict(self.step_state),
+            "completed": self.completed, "fault": self.fault,
+            "hold_reason": self.hold_reason, "monitor_reason": self.last_reason,
+            "awaiting_empty_gripper": self.awaiting_empty_gripper,
+            "clear_remaining_s": self.clear_remaining(now),
+            "scan_recording": self.scan_recording,
+            "pipeline_session": self.active["T5"].path if "T5" in self.active else (
+                sorted(self.pipeline_sessions)[-1] if self.pipeline_sessions else None),
+            "pipeline_sessions": sorted(self.pipeline_sessions),
+            "recordings": sorted(self.recordings),
+        }
+
     def tick(self, data: bytes | None, now: float) -> None:
+        if self.stopped_by_user:
+            return  # a stop by the operator is final: nothing starts again by itself
         if self.fault is not None:
             raise WorkflowError(self.fault)
         try:
-            reason = self.monitor.observe(data, now)
+            reason = self.last_reason = self.monitor.observe(data, now)
             self.collect_output()
             if reason in HOLD_REASONS:
                 self.hold(reason)
@@ -328,7 +381,8 @@ class Workflow:
                 self.close()
             except WorkflowError as stop_error:
                 self.fault += f" {stop_error}"
-            raise WorkflowError(self.fault) from exc
+            raise (UnexpectedExit if isinstance(exc, UnexpectedExit) else WorkflowError)(
+                self.fault) from exc
 
 
 def read_status(path: Path) -> bytes | None:
@@ -341,78 +395,49 @@ def read_status(path: Path) -> bytes | None:
     return None
 
 
-def operator_confirmed_empty_gripper(*, prompt: bool) -> bool:
-    if not sys.stdin.isatty():
-        return False
-    if prompt:
-        termios.tcflush(sys.stdin, termios.TCIFLUSH)
-        logging.info("確認夾爪為空後，請在此終端輸入 EMPTY 再按 Enter。")
-    readable, _, _ = select.select([sys.stdin], [], [], 0)
-    if not readable:
-        return False
-    return os.read(sys.stdin.fileno(), 1024) == b"EMPTY\n"
+def ssh_starter(config: Config) -> Callable[[str, tuple[str, ...]], SSHProcess]:
+    specs = steps(config)
+
+    def start(step: str, command: tuple[str, ...]) -> SSHProcess:
+        return SSHProcess(config, specs[step].shell(config.domain_id, command),
+                          lease_s=5.0 if step == "T2" else 1.5)
+
+    return start
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=Path(__file__).with_name("config.example.json"))
-    parser.add_argument("--execute", action="store_true")
-    parser.add_argument("--driver-only", action="store_true")
-    parser.add_argument("--empty-gripper-confirmed", action="store_true")
+    parser.add_argument("--driver-only", action="store_true",
+                        help="只列出 T1，或與 --execute 一起在本終端啟動 T1")
+    parser.add_argument("--execute", action="store_true",
+                        help="只用於 --driver-only：在這個終端啟動 T1（T2–T5 由 app.py 的網頁操作）")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     try:
         config = Config.load(args.config)
         specs = steps(config)
-        if not args.execute:
-            selected = ("T1",) if args.driver_only else specs
-            for step in selected:
-                spec = specs[step]
-                invocation = config.ssh(spec.shell(config.domain_id, spec.args),
-                                        terminal=(step == "T1"))
-                markers = f"；輸出標記 {', '.join(spec.markers)}" if spec.markers else ""
-                print(f"{step} {spec.name}  {shlex.join(invocation)}{markers}")
-            return 0
-        if args.config.resolve() == Path(__file__).with_name("config.example.json").resolve():
-            raise WorkflowError("--execute 須提供現場設定檔")
-        if args.driver_only:
+        if args.execute:
+            if not args.driver_only:
+                raise WorkflowError("--execute 只能搭配 --driver-only；T2–T5 請用 app.py")
+            if args.config.resolve() == Path(__file__).with_name("config.example.json").resolve():
+                raise WorkflowError("--execute 須提供現場設定檔")
             logging.info("目前步驟 T1 %s", specs["T1"].name)
             command = specs["T1"].shell(config.domain_id, specs["T1"].args)
             code = subprocess.call(config.ssh(command, terminal=True))
             logging.error("T1 已結束（exit %d）。請確認遙控器設定與控制器狀態。", code)
             return 1
-        calibration = json.loads(args.config.read_text(encoding="utf-8"))
-        if not calibration_valid(calibration["error_m"], calibration["tag_ids"]):
-            raise WorkflowError("校正未通過")
-        if not args.empty_gripper_confirmed:
-            raise WorkflowError("請先確認 T1 就緒、手臂停穩且夾爪為空，再以 --empty-gripper-confirmed 啟動")
-
-        def start(step: str, command: tuple[str, ...]) -> SSHProcess:
-            return SSHProcess(config, specs[step].shell(config.domain_id, command),
-                              lease_s=5.0 if step == "T2" else 1.5)
-
-        workflow = Workflow(config, start)
-        logging.info("等待 CV 狀態連續 clear 3 秒，下一步 T2")
-        prompted = False
-        try:
-            while not workflow.completed:
-                workflow.tick(read_status(config.status_file), time.monotonic())
-                if workflow.awaiting_empty_gripper:
-                    if operator_confirmed_empty_gripper(prompt=not prompted):
-                        workflow.confirm_empty_gripper()
-                    prompted = workflow.awaiting_empty_gripper
-                else:
-                    prompted = False
-                time.sleep(POLL_S)
-        finally:
-            workflow.close()
+        for step in (("T1",) if args.driver_only else specs):
+            spec = specs[step]
+            invocation = config.ssh(spec.shell(config.domain_id, spec.args),
+                                    terminal=(step == "T1"))
+            markers = f"；輸出標記 {', '.join(spec.markers)}" if spec.markers else ""
+            print(f"{step} {spec.name}  {shlex.join(invocation)}{markers}")
         return 0
     except KeyboardInterrupt:
-        logging.error("操作員中止。若已啟動 T5，請在現場確認手臂、工件與夾爪。")
         return 130
-    except (KeyError, TypeError, ValueError, OSError, re.error, WorkflowError,
-            subprocess.SubprocessError, termios.error) as exc:
-        logging.error("流程已停止。%s", exc)
+    except (KeyError, TypeError, ValueError, OSError, re.error, WorkflowError) as exc:
+        logging.error("%s", exc)
         return 1
 
 

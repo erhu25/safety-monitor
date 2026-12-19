@@ -1,0 +1,69 @@
+{
+  "schema": "stage18-risk-integration-config/1",
+  "ticket": "AIO-284",
+  "output_root": "runs/stage18",
+  "inputs": {
+    "urdf": "inputs/tm20s/tm20s.urdf",
+    "urdf_sha256": "4d27684b6bd110225db4e0ad62a8c8b16913a6f5787d0ad99c501144466ae9d5",
+    "goal": "inputs/tm20s/tm20s_follow_joint_trajectory_sample.json",
+    "goal_sha256": "a0a7e4e54ef0be6a35e6060a6a3869783a2df1946fc36b0f2691ccd60e5eb0f1",
+    "stop_signal_config": "configs/stage18_stop_signal.json",
+    "real_raw_detections": "evidence/stage17-tracking-alerts/AIO-279-20261211T221801Z/real/raw_detections.json",
+    "real_raw_detections_sha256": "c85334a4a2bc9fbdc15870c321010ac0dd7cb2f3c79b04364f150573cda00851",
+    "real_result": "evidence/stage17-tracking-alerts/AIO-279-20261211T221801Z/real/result.json",
+    "real_result_sha256": "933c641330aede30b407a588146dd758128e602450c6daaf8fae68d0c99a3626"
+  },
+  "zone": {
+    "sample_dt_s": 0.05,
+    "buffers_m": [0.10, 0.20],
+    "time_match_tol_s": 0.025
+  },
+  "risk": {
+    "overlap_inside": 1.0,
+    "overlap_outside": 0.3,
+    "distance_ref_m": 2.0,
+    "speed_ref_mps": 1.0,
+    "speed_floor": 0.6,
+    "stop_threshold": 0.5,
+    "min_confidence": 0.3
+  },
+  "real_guard": {
+    "head_keypoints": {"0": "nose", "1": "left_eye", "2": "right_eye", "3": "left_ear", "4": "right_ear"},
+    "hip_keypoints": {"11": "left_hip", "12": "right_hip"},
+    "min_keypoint_confidence": 0.3,
+    "mock_frames_per_camera": 40,
+    "mock_tick_s": 0.1
+  },
+  "latency": {"samples": 200},
+  "synthetic": {
+    "frame": "base_link",
+    "unit": "m",
+    "person_id": "S1",
+    "tick_s": 0.1,
+    "clock_note": "synthetic person time t_s is the trajectory time axis (0 .. 3.06 s) and is used as the simulated clock; it is NOT aligned with any source video clock (no alignment evidence exists)",
+    "waypoints": {
+      "head": [
+        [0.5, 0.299, -0.295, 1.892],
+        [1.4, 0.189, -0.277, 0.949],
+        [1.7, 0.189, -0.277, 0.949],
+        [2.0, 0.224, -0.283, 1.247],
+        [2.1, 0.235, -0.285, 1.347]
+      ],
+      "hip": [
+        [0.5, 0.151, -1.443, 0.644],
+        [1.4, 0.166, -0.493, 0.666],
+        [1.7, 0.166, -0.493, 0.666],
+        [2.0, 0.162, -0.793, 0.659],
+        [2.1, 0.160, -0.893, 0.657]
+      ]
+    },
+    "visible_from_s": 0.5,
+    "visible_to_s": 2.1,
+    "default_confidence": 0.9,
+    "overrides": [
+      {"t_s": 2.0, "observation": "occluded"},
+      {"t_s": 2.1, "head_confidence": 0.1}
+    ],
+    "frame_times_s": [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 3.0, 3.5]
+  }
+}

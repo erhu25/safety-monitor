@@ -1,0 +1,104 @@
+{
+  "schema": "stage20-sync-3d-config/1",
+  "ticket": "AIO-289",
+  "output_root": "runs/sessions",
+  "stage18_config": "configs/stage18_risk_integration.json",
+  "stage18_config_sha256": "3c7d5d72ca6f795c68ffc3d65a9551efe090fab1eef9ceda434a5d1e75e231db",
+  "stage19_config": "configs/stage19_risk_reevaluation.json",
+  "stage19_config_sha256": "f5de1629210be45d7b77204b915228799f8ff0d36054eb35e711f8b511a3cde0",
+  "cameras": {
+    "left": {
+      "video": "data/recordings/stage14-input/1211/Left.mp4",
+      "video_sha256": "e6696620cf252b903d553deaf300ff0ed1e92b632f66609370df3106eac272c9"
+    },
+    "right": {
+      "video": "data/recordings/stage14-input/1211/Right.mp4",
+      "video_sha256": "e4f4ff0096ae814a48cba8fed1ce73dbbd3ee414591d2c65181686e755b991d1"
+    }
+  },
+  "sync": {
+    "sample_rate_hz": 8000,
+    "window_s": 30.0,
+    "search_s": 5.0,
+    "agree_tol_s": 0.02,
+    "min_agreeing_windows": 10,
+    "pair_tolerance_s": 0.04,
+    "visual_check_shifts": [-3, -2, -1, 0, 1, 2, 3],
+    "visual_check_min_move_px": 20.0,
+    "note": "pair_tolerance_s is about one frame (33 ms): two samples are treated as simultaneous when their common times differ by no more than this"
+  },
+  "detection": {
+    "interval_s": 0.2,
+    "model": {
+      "weights_path": "data/models/yolo26n-pose.pt",
+      "sha256": "eb3bb8268828aeaf515cec23a4bfafd793944a86fe9af94ba7823609c14522a9",
+      "task": "pose",
+      "confidence_threshold": 0.25,
+      "device": "cpu",
+      "provenance": "Official pretrained Ultralytics YOLO26 pose weights, not a self-trained model. Owner decision on AIO-289 (2026-12-12): use the official weights. Same file, threshold and device as stage 17 (configs/stage17_tracking_alerts.json); the file was already in data/models/, nothing is downloaded by this stage."
+    },
+    "pairing": {
+      "max_distance_px": 100.0,
+      "forget_after_s": 1.0,
+      "note": "stage 17 rule: camera-local ids only, not a stable identity"
+    }
+  },
+  "association": {
+    "max_ray_gap_m": 0.25,
+    "min_keypoint_confidence": 0.5,
+    "note": "a-priori: median closest distance between the Left and Right rays of the hip / knee / ankle midpoints both cameras see; not tuned on data"
+  },
+  "observation": {
+    "sigma_px": 4.0,
+    "quality_floor": 0.3,
+    "sigma_px_source": "a-priori (stage 12 / 17): 1 sigma pixel noise divided by max(confidence, quality_floor); not measured",
+    "torso_prior": {
+      "vertical_offset_m": 0.68,
+      "sigma_vertical_m": 0.07,
+      "sigma_horizontal_m": 0.20,
+      "source": "ASSUMPTION, not measured: head proxy (mean of visible face keypoints, about 0.93 of stature) minus hip joint height (about 0.53 of stature) = 0.40 x 1.70 m adult stature; sigma covers adults 1.55-1.85 m; horizontal sigma covers about 17 degrees of lean"
+    },
+    "person_scale": {
+      "min_samples": 5,
+      "window": 50,
+      "sigma_floor_m": 0.03,
+      "min_length_m": 0.45,
+      "max_length_m": 0.95,
+      "note": "AIO-331: the head-hip length of each person is MEASURED at the moments both phones see both points (pixels only) and replaces torso_prior.vertical_offset_m in that person's single-view observations once min_samples exist (median of the newest window samples; sigma = max(sigma_floor_m, robust spread)). Until then, and for a person never seen by both phones, the assumed 0.68 m stays in use. Every single-view point is labelled scale = measured | assumed. sigma_floor_m and the length limits are a-priori values, not measured. false instead of this block = off (behaviour before AIO-331)."
+    },
+    "calibration_sigma_m": 0.05,
+    "calibration_sigma_source": "ASSUMPTION: isotropic 1 sigma added to every observation for the unverified T_base_phone and the keypoint-versus-joint definition; the 5 cm figure is the unverified target, not a measurement",
+    "max_sigma_m": 1.5,
+    "max_reproj_px": 60.0,
+    "conservative_sigmas": [-2.0, -1.0, 0.0, 1.0, 2.0]
+  },
+  "filter": {
+    "accel_noise_std_mps2": 1.0,
+    "initial_velocity_std_mps": 1.0,
+    "gate_probability": 0.999,
+    "max_coast_s": 1.0,
+    "prediction_horizon_s": 0.5,
+    "source": "a-priori values (stage 12 / 17 used the same acceleration and velocity sigmas for the planar filter)"
+  },
+  "identity": {
+    "retention_s": 5.0,
+    "gate_m": 0.5,
+    "max_speed_mps": 2.0,
+    "max_gate_m": 3.0,
+    "max_match_sigma_m": 0.5,
+    "note": "AIO-307 global person id from base_link 3-D positions; camera-local pids are source information only. retention_s = how long an id survives without a reliable 3-D position (identity retention); it is NOT the geometric filter.max_coast_s. 5.0 s is a RECOMMENDATION (owner asked for about 5 s; the old code had no 5 s identity source), not measured on real data. gate_m = 0.5 m base match distance, max_speed_mps = 2 m/s walking bound added per second of gap, capped by max_gate_m; max_match_sigma_m: a position with a larger 1-sigma axis (typically single-view torso-prior depth) never matches or creates an id."
+  },
+  "trajectory_time": {
+    "mode": "worst_case_over_trajectory_samples",
+    "media_time_of_trajectory_start_s": null,
+    "note": "No data links the video clock to the robot clock (the trajectory is a 2-point reconstruction of a MOVE logged at 2026-12-11T10:23:46Z; the videos carry no wall-clock time). worst_case_over_trajectory_samples = minimum distance over every trajectory sample. Set mode=explicit_offset and media_time_of_trajectory_start_s when a real alignment exists."
+  },
+  "floor": {
+    "floor_planes": "inputs/floor_planes.json",
+    "board_to_base": "inputs/board_to_base.json",
+    "note": "plausibility only (height above floor of the estimated points); the stage 17 planes are provisional"
+  },
+  "figures": {
+    "overlay_times_s": [598.0, 604.0, 886.4]
+  }
+}

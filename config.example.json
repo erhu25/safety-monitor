@@ -1,6 +1,4 @@
 {
-  "error_m": 0.05,
-  "tag_ids": [0, 1, 2, 3],
   "ssh_host": "robot-arm",
   "ssh_user": null,
   "workspace": "/example/remote-home/tm20s_ws",
@@ -10,8 +8,11 @@
     "/example/remote-home/tm_ws/install/setup.bash",
     "/example/remote-home/tm20s_ws/install/setup.bash"
   ],
-  "status_file": "/path/to/current.txt",
   "ros_domain_id": 42,
   "map_ready_pattern": "\\bprocess started with pid \\[\\d+\\]",
-  "scan_complete_pattern": "^COMPLETE$"
+  "scan_complete_pattern": "^COMPLETE$",
+  "t1_probe": true,
+  "ssh_command": [
+    "ssh"
+  ]
 }

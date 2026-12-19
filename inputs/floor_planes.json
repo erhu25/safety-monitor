@@ -1,0 +1,999 @@
+{
+  "schema": "stage17-floor-plane/1/floor-planes",
+  "claim": "外參來自 Owner 外部工具，未經本系統驗證",
+  "status": {
+    "verification_status": "unverified",
+    "metric_scale_verified": false,
+    "metric_5cm_validated": false,
+    "plane_estimate": {
+      "left": "estimated",
+      "right": "estimated"
+    },
+    "local_geometry_check": {
+      "left": "local_geometry_check_passed",
+      "right": "not_testable"
+    },
+    "usable_for_provisional_projection": {
+      "left": true,
+      "right": true
+    }
+  },
+  "planes": {
+    "left": {
+      "plane_id": "stage17-floor-left-f0-AIO-277",
+      "camera": "left",
+      "source": "estimated_from_tiles",
+      "measured": false,
+      "pitch_m": 0.6,
+      "pitch_source": "Owner authorized 0.60 m raised-floor tile pitch (not measured by this system)",
+      "local_grid_scope": "left-local-grid-v1: origin = crossing grid (0,0) of the Left annotation set, x = i (image right), y = j (away from camera)",
+      "claim": "外參來自 Owner 外部工具，未經本系統驗證",
+      "method": "planar PnP (cv2.solvePnPGeneric IPPE + LM refine) on undistorted pixels with the formal K/D; lattice (i*pitch, j*pitch, 0) of ANCHOR points only",
+      "fit_points": [
+        "a1",
+        "c1",
+        "e2",
+        "a4",
+        "c2"
+      ],
+      "holdout_used_in_fit": false,
+      "counts": {
+        "anchors": 5,
+        "holdout": 6
+      },
+      "estimate_status": "estimated",
+      "estimate_reasons": [],
+      "pose_source": {
+        "file": "evidence/owner-inputs-20261211-apriltag/phone_positions.json",
+        "sha256": "1d666d466052c8e03f44ebaca8b2b22b105125c367503dc2e0c411e9c1a8ae36",
+        "name": "T_board_from_left",
+        "provenance": "外參來自 Owner 外部工具，未經本系統驗證"
+      },
+      "camera_frame": {
+        "normal": [
+          -0.044213011536877594,
+          -0.827562392620568,
+          -0.5596299633963151
+        ],
+        "d": 1.8951807199559414,
+        "plane": "n.X + d = 0, n unit, X in the camera frame (OpenCV, z forward)",
+        "T_cam_from_floor": [
+          [
+            0.928121369384544,
+            0.36964298086477976,
+            -0.044213011536877594,
+            -1.443042866623904
+          ],
+          [
+            0.1732428848214563,
+            -0.5339732101696308,
+            -0.827562392620568,
+            0.5388478234636539
+          ],
+          [
+            -0.3295111933614693,
+            0.7604187514248577,
+            -0.5596299633963151,
+            2.7036647352470706
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "camera_height_above_floor_m": 1.8951807199559414,
+        "camera_to_plane_signed_distance_m": 1.8951807199559414
+      },
+      "board_frame": {
+        "normal": [
+          -0.004688175716209064,
+          0.0041359942938456185,
+          0.9999804570888648
+        ],
+        "d": 0.824759500974526,
+        "plane": "n.X + d = 0, n unit, X in the board frame (provisional, unverified)",
+        "T_board_from_floor": [
+          [
+            -0.02528617817862571,
+            0.9996692604064472,
+            -0.004688175716209064,
+            -0.6987261362503543
+          ],
+          [
+            -0.9996721860512248,
+            -0.02526685549821477,
+            0.0041359942938456185,
+            1.2823026690730466
+          ],
+          [
+            0.004016170898402001,
+            0.004791222355474729,
+            0.9999804570888648,
+            -0.8333551345863839
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "origin_board_m": [
+          -0.6987261362503543,
+          1.2823026690730466,
+          -0.8333551345863839
+        ],
+        "basis_x_board": [
+          -0.02528617817862571,
+          -0.9996721860512248,
+          0.004016170898402001
+        ],
+        "basis_y_board": [
+          0.9996692604064472,
+          -0.02526685549821477,
+          0.004791222355474729
+        ],
+        "basis_z_board": [
+          -0.004688175716209064,
+          0.0041359942938456185,
+          0.9999804570888648
+        ],
+        "camera_signed_distance_m": 1.895180719955941,
+        "plane_z_at_board_origin_m": -0.8247756194911642,
+        "tilt_vs_board_xy_deg": 0.3582060907851385
+      },
+      "floor_frame_definition": {
+        "origin": "grid (0,0) of this camera annotation set",
+        "x": "i * pitch",
+        "y": "j * pitch",
+        "z": "x cross y (up, toward the camera side)"
+      },
+      "local_geometry_check": {
+        "status": "local_geometry_check_passed",
+        "reasons": [],
+        "holdout_errors": [
+          {
+            "id": "b1",
+            "grid": [
+              1,
+              0
+            ],
+            "error_m": 0.002572577625202893
+          },
+          {
+            "id": "b2",
+            "grid": [
+              1,
+              1
+            ],
+            "error_m": 0.003531157401127241
+          },
+          {
+            "id": "a3",
+            "grid": [
+              0,
+              2
+            ],
+            "error_m": 0.00402213159569788
+          },
+          {
+            "id": "b3",
+            "grid": [
+              1,
+              2
+            ],
+            "error_m": 0.0016950594305056397
+          },
+          {
+            "id": "d2",
+            "grid": [
+              3,
+              1
+            ],
+            "error_m": 0.0033538659190320056
+          },
+          {
+            "id": "a2",
+            "grid": [
+              0,
+              1
+            ],
+            "error_m": 0.0060426572439501855
+          }
+        ],
+        "max_holdout_error_m": 0.0060426572439501855,
+        "scale_ratio": 0.9959845210983453,
+        "scale_ratio_range": [
+          0.97,
+          1.03
+        ],
+        "point_max_error_m": 0.05,
+        "scale_ratio_definition": "median pairwise measured/lattice distance, holdout points only",
+        "meaning": "single-camera local geometry only; it does not verify the Owner extrinsics"
+      },
+      "usable_for_provisional_projection": true,
+      "verification_status": "unverified",
+      "metric_scale_verified": false,
+      "metric_5cm_validated": false,
+      "points": [
+        {
+          "id": "a1",
+          "role": "anchor",
+          "grid": [
+            0,
+            0
+          ],
+          "pixel": [
+            204.9,
+            808.2
+          ],
+          "ok": true,
+          "reason": null,
+          "point_camera_m": [
+            -1.4417554608079444,
+            0.5414502922913841,
+            2.6997145796753874
+          ],
+          "floor_xy_m": [
+            0.002947348532624679,
+            -0.003917540478668838
+          ],
+          "expected_floor_xy_m": [
+            0.0,
+            0.0
+          ],
+          "error_m": 0.00490244701906851,
+          "plane_residual_m": 3.2526065174565133e-16,
+          "point_board_m": [
+            -0.7027169082234279,
+            1.2794552706515658,
+            -0.8333620673384994
+          ]
+        },
+        {
+          "id": "c1",
+          "role": "anchor",
+          "grid": [
+            2,
+            0
+          ],
+          "pixel": [
+            764.5,
+            984.4
+          ],
+          "ok": true,
+          "reason": null,
+          "point_camera_m": [
+            -0.3294016457639107,
+            0.7445752448719252,
+            2.311459664771462
+          ],
+          "floor_xy_m": [
+            1.1984709876941377,
+            0.003556638869724793
+          ],
+          "expected_floor_xy_m": [
+            1.2,
+            0.0
+          ],
+          "error_m": 0.0038713768456603856,
+          "plane_residual_m": -1.3877787807814457e-16,
+          "point_board_m": [
+            -0.7254754246386714,
+            0.08413469180549826,
+            -0.8285248296353647
+          ]
+        },
+        {
+          "id": "e2",
+          "role": "anchor",
+          "grid": [
+            4,
+            1
+          ],
+          "pixel": [
+            1576.0,
+            905.6
+          ],
+          "ok": true,
+          "reason": null,
+          "point_camera_m": [
+            1.0051621360263758,
+            0.6357128284611641,
+            2.3670059363143587
+          ],
+          "floor_xy_m": [
+            2.399945395089839,
+            0.5972368137354926
+          ],
+          "expected_floor_xy_m": [
+            2.4,
+            0.6
+          ],
+          "error_m": 0.0027637257513320112,
+          "plane_residual_m": -8.326672684688674e-17,
+          "point_board_m": [
+            -0.162372299255106,
+            -1.1319462867108492,
+            -0.820855049359388
+          ]
+        },
+        {
+          "id": "a4",
+          "role": "anchor",
+          "grid": [
+            0,
+            3
+          ],
+          "pixel": [
+            695.0,
+            374.8
+          ],
+          "ok": true,
+          "reason": null,
+          "point_camera_m": [
+            -0.7770595803534734,
+            -0.42343608158475,
+            4.074043189375297
+          ],
+          "floor_xy_m": [
+            -0.0001505598639485739,
+            1.802071346084101
+          ],
+          "expected_floor_xy_m": [
+            0.0,
+            1.7999999999999998
+          ],
+          "error_m": 0.002076810745531024,
+          "plane_residual_m": 0.0,
+          "point_board_m": [
+            1.102753000572736,
+            1.2369205032823916,
+            -0.8247216147410095
+          ]
+        },
+        {
+          "id": "c2",
+          "role": "anchor",
+          "grid": [
+            2,
+            1
+          ],
+          "pixel": [
+            913.6,
+            743.5
+          ],
+          "ok": true,
+          "reason": null,
+          "point_camera_m": [
+            -0.10739337457628988,
+            0.4253138836634024,
+            2.766033326542266
+          ],
+          "floor_xy_m": [
+            1.1994247393749076,
+            0.6017637882501745
+          ],
+          "expected_floor_xy_m": [
+            1.2,
+            0.6
+          ],
+          "error_m": 0.0018552287670892335,
+          "plane_residual_m": -4.163336342344337e-17,
+          "point_board_m": [
+            -0.12749024278260634,
+            0.0680664391764384,
+            -0.8256548557383034
+          ]
+        },
+        {
+          "id": "b1",
+          "role": "holdout",
+          "grid": [
+            1,
+            0
+          ],
+          "pixel": [
+            461.8,
+            889.1
+          ],
+          "ok": true,
+          "reason": null,
+          "point_camera_m": [
+            -0.8858791140123393,
+            0.6413510509636369,
+            2.5080681611125235
+          ],
+          "floor_xy_m": [
+            0.5993248004413734,
+            0.0024823902178595925
+          ],
+          "expected_floor_xy_m": [
+            0.6,
+            0.0
+          ],
+          "error_m": 0.002572577625202893,
+          "plane_residual_m": -1.942890293094024e-16,
+          "point_board_m": [
+            -0.7113992007480563,
+            0.6831116134661808,
+            -0.8309362500806541
+          ]
+        },
+        {
+          "id": "b2",
+          "role": "holdout",
+          "grid": [
+            1,
+            1
+          ],
+          "pixel": [
+            647.8,
+            678.5
+          ],
+          "ok": true,
+          "reason": null,
+          "point_camera_m": [
+            -0.6635046813611813,
+            0.3204617788835045,
+            2.9650201957402644
+          ],
+          "floor_xy_m": [
+            0.5995526699471195,
+            0.6035027087254474
+          ],
+          "expected_floor_xy_m": [
+            0.6,
+            0.6
+          ],
+          "error_m": 0.003531157401127241,
+          "plane_residual_m": -8.326672684688674e-17,
+          "point_board_m": [
+            -0.11058342540525268,
+            0.667697925120015,
+            -0.8280557129316481
+          ]
+        },
+        {
+          "id": "a3",
+          "role": "holdout",
+          "grid": [
+            0,
+            2
+          ],
+          "pixel": [
+            571.5,
+            484.0
+          ],
+          "ok": true,
+          "reason": null,
+          "point_camera_m": [
+            -0.9985453600875449,
+            -0.09976150109167187,
+            3.61290212508615
+          ],
+          "floor_xy_m": [
+            0.0023092154199521042,
+            1.196706815110358
+          ],
+          "expected_floor_xy_m": [
+            0.0,
+            1.2
+          ],
+          "error_m": 0.00402213159569788,
+          "plane_residual_m": -2.220446049250313e-16,
+          "point_board_m": [
+            0.4975264893018103,
+            1.2497571924749982,
+            -0.8276121719371108
+          ]
+        },
+        {
+          "id": "b3",
+          "role": "holdout",
+          "grid": [
+            1,
+            2
+          ],
+          "pixel": [
+            783.3,
+            525.2
+          ],
+          "ok": true,
+          "reason": null,
+          "point_camera_m": [
+            -0.4433187643754854,
+            0.00291146289048736,
+            3.41720759338581
+          ],
+          "floor_xy_m": [
+            0.5998977828992789,
+            1.1983080253733385
+          ],
+          "expected_floor_xy_m": [
+            0.6,
+            1.2
+          ],
+          "error_m": 0.0016950594305056397,
+          "plane_residual_m": 3.3306690738754696e-16,
+          "point_board_m": [
+            0.48401643898636726,
+            0.6523240653153832,
+            -0.8252044823687741
+          ]
+        },
+        {
+          "id": "d2",
+          "role": "holdout",
+          "grid": [
+            3,
+            1
+          ],
+          "pixel": [
+            1218.6,
+            818.2
+          ],
+          "ok": true,
+          "reason": null,
+          "point_camera_m": [
+            0.4469761032322896,
+            0.5290691189538742,
+            2.5688060833616273
+          ],
+          "floor_xy_m": [
+            1.7969103388044962,
+            0.6013047644614427
+          ],
+          "expected_floor_xy_m": [
+            1.7999999999999998,
+            0.6
+          ],
+          "error_m": 0.0033538659190320056,
+          "plane_residual_m": 4.718447854656915e-16,
+          "point_board_m": [
+            -0.14305724208033666,
+            -0.5292116980517241,
+            -0.8232574507466979
+          ]
+        },
+        {
+          "id": "a2",
+          "role": "holdout",
+          "grid": [
+            0,
+            1
+          ],
+          "pixel": [
+            415.7,
+            621.7
+          ],
+          "ok": true,
+          "reason": null,
+          "point_camera_m": [
+            -1.2156063419559078,
+            0.21706573750919297,
+            3.1615371081107013
+          ],
+          "floor_xy_m": [
+            0.004468169878763001,
+            0.6040680664328866
+          ],
+          "expected_floor_xy_m": [
+            0.0,
+            0.6
+          ],
+          "error_m": 0.0060426572439501855,
+          "plane_residual_m": -1.6653345369377348e-16,
+          "point_board_m": [
+            -0.0949708419839248,
+            1.2625730633770498,
+            -0.8304429652284262
+          ]
+        }
+      ],
+      "anchor_rms_px_fit_not_evidence": 1.3712301944600698
+    },
+    "right": {
+      "plane_id": "stage17-floor-right-f0-AIO-277",
+      "camera": "right",
+      "source": "estimated_from_tiles",
+      "measured": false,
+      "pitch_m": 0.6,
+      "pitch_source": "Owner authorized 0.60 m raised-floor tile pitch (not measured by this system)",
+      "local_grid_scope": "right-local-grid-v1: origin = crossing grid (0,0) of the Right annotation set, x = i (up-right in the image, along the j=const seams), y = j (up-left in the image, away from the camera)",
+      "claim": "外參來自 Owner 外部工具，未經本系統驗證",
+      "method": "planar PnP (cv2.solvePnPGeneric IPPE + LM refine) on undistorted pixels with the formal K/D; lattice (i*pitch, j*pitch, 0) of ANCHOR points only",
+      "fit_points": [
+        "R-a1",
+        "R-a2",
+        "R-a3",
+        "R-a4"
+      ],
+      "holdout_used_in_fit": false,
+      "counts": {
+        "anchors": 4,
+        "holdout": 2
+      },
+      "estimate_status": "estimated",
+      "estimate_reasons": [],
+      "pose_source": {
+        "file": "evidence/owner-inputs-20261211-apriltag/phone_positions.json",
+        "sha256": "1d666d466052c8e03f44ebaca8b2b22b105125c367503dc2e0c411e9c1a8ae36",
+        "name": "T_board_from_right",
+        "provenance": "外參來自 Owner 外部工具，未經本系統驗證"
+      },
+      "camera_frame": {
+        "normal": [
+          -0.03548179082280345,
+          -0.9774208565354526,
+          -0.208301492384258
+        ],
+        "d": 2.0444149668598186,
+        "plane": "n.X + d = 0, n unit, X in the camera frame (OpenCV, z forward)",
+        "T_cam_from_floor": [
+          [
+            0.7295142531732655,
+            -0.6830446522278466,
+            -0.03548179082280345,
+            0.3179672541019616
+          ],
+          [
+            -0.1677904844331402,
+            -0.12843217098217408,
+            -0.9774208565354526,
+            1.3743323077900702
+          ],
+          [
+            0.663065085606794,
+            0.7189959530621476,
+            -0.208301492384258,
+            3.311699066198764
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "camera_height_above_floor_m": 2.0444149668598186,
+        "camera_to_plane_signed_distance_m": 2.0444149668598186
+      },
+      "board_frame": {
+        "normal": [
+          0.0020744665913945003,
+          -0.01740452022455957,
+          0.9998463778321719
+        ],
+        "d": 0.8059458455283712,
+        "plane": "n.X + d = 0, n unit, X in the board frame (provisional, unverified)",
+        "T_board_from_floor": [
+          [
+            -0.998600093202035,
+            -0.052854048522780084,
+            0.0020744665913945003,
+            -0.5992127739374093
+          ],
+          [
+            0.05281010168089784,
+            -0.9984528911451989,
+            -0.01740452022455957,
+            0.2044244304596059
+          ],
+          [
+            0.002991156522226533,
+            -0.01727060272675683,
+            0.9998463778321719,
+            -0.8012679820377848
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "origin_board_m": [
+          -0.5992127739374093,
+          0.2044244304596059,
+          -0.8012679820377848
+        ],
+        "basis_x_board": [
+          -0.998600093202035,
+          0.05281010168089784,
+          0.002991156522226533
+        ],
+        "basis_y_board": [
+          -0.052854048522780084,
+          -0.9984528911451989,
+          -0.01727060272675683
+        ],
+        "basis_z_board": [
+          0.0020744665913945003,
+          -0.01740452022455957,
+          0.9998463778321719
+        ],
+        "camera_signed_distance_m": 2.0444149668598195,
+        "plane_z_at_board_origin_m": -0.8060696756993727,
+        "tilt_vs_board_xy_deg": 1.0043154293584338
+      },
+      "floor_frame_definition": {
+        "origin": "grid (0,0) of this camera annotation set",
+        "x": "i * pitch",
+        "y": "j * pitch",
+        "z": "x cross y (up, toward the camera side)"
+      },
+      "local_geometry_check": {
+        "status": "not_testable",
+        "reasons": [
+          "holdout_insufficient: 2 distinct grid points, need >= 3 dispersed non-collinear"
+        ],
+        "holdout_errors": [
+          {
+            "id": "R-h1",
+            "grid": [
+              1,
+              1
+            ],
+            "error_m": 0.004850679898601122
+          },
+          {
+            "id": "R-h2",
+            "grid": [
+              1,
+              0
+            ],
+            "error_m": 0.004147381504928158
+          }
+        ],
+        "max_holdout_error_m": 0.004850679898601122,
+        "scale_ratio": 1.00430191764625,
+        "scale_ratio_range": [
+          0.97,
+          1.03
+        ],
+        "point_max_error_m": 0.05,
+        "scale_ratio_definition": "median pairwise measured/lattice distance, holdout points only",
+        "meaning": "single-camera local geometry only; it does not verify the Owner extrinsics"
+      },
+      "usable_for_provisional_projection": true,
+      "verification_status": "unverified",
+      "metric_scale_verified": false,
+      "metric_5cm_validated": false,
+      "points": [
+        {
+          "id": "R-a1",
+          "role": "anchor",
+          "grid": [
+            0,
+            0
+          ],
+          "pixel": [
+            1075.4,
+            999.9
+          ],
+          "ok": true,
+          "reason": null,
+          "point_camera_m": [
+            0.3198798088753137,
+            1.373409951336444,
+            3.31570129180448
+          ],
+          "floor_xy_m": [
+            0.004203734667180516,
+            0.0016896839454789451
+          ],
+          "expected_floor_xy_m": [
+            0.0,
+            0.0
+          ],
+          "error_m": 0.004530608898113429,
+          "plane_residual_m": 7.166576360129184e-17,
+          "point_board_m": [
+            -0.603499930405095,
+            0.20295936029433403,
+            -0.8012845898695733
+          ]
+        },
+        {
+          "id": "R-a2",
+          "role": "anchor",
+          "grid": [
+            0,
+            1
+          ],
+          "pixel": [
+            933.5,
+            921.9
+          ],
+          "ok": true,
+          "reason": null,
+          "point_camera_m": [
+            -0.0935155669232901,
+            1.2982562151885866,
+            3.738765170992213
+          ],
+          "floor_xy_m": [
+            -0.004245115107853303,
+            0.5978905591540806
+          ],
+          "expected_floor_xy_m": [
+            0.0,
+            0.6
+          ],
+          "error_m": 0.0047403315244144385,
+          "plane_residual_m": 2.498001805406602e-16,
+          "point_board_m": [
+            -0.6265745382198955,
+            -0.39276531187669805,
+            -0.8116066101627555
+          ]
+        },
+        {
+          "id": "R-a3",
+          "role": "anchor",
+          "grid": [
+            2,
+            1
+          ],
+          "pixel": [
+            1164.3,
+            798.9
+          ],
+          "ok": true,
+          "reason": null,
+          "point_camera_m": [
+            0.7849857401602767,
+            1.0953565761735613,
+            4.541196000594533
+          ],
+          "floor_xy_m": [
+            1.2027426052863857,
+            0.6008382996020456
+          ],
+          "expected_floor_xy_m": [
+            1.2,
+            0.6
+          ],
+          "error_m": 0.0028678615691313707,
+          "plane_residual_m": 4.996003610813204e-16,
+          "point_board_m": [
+            -1.8320283883159636,
+            -0.33196734760769964,
+            -0.8080472302248694
+          ]
+        },
+        {
+          "id": "R-a4",
+          "role": "anchor",
+          "grid": [
+            1,
+            -1
+          ],
+          "pixel": [
+            1378.0,
+            997.7
+          ],
+          "ok": true,
+          "reason": null,
+          "point_camera_m": [
+            1.1641673189530308,
+            1.3511653516630795,
+            3.2762656782290294
+          ],
+          "floor_xy_m": [
+            0.5977075607088946,
+            -0.600493509094462
+          ],
+          "expected_floor_xy_m": [
+            0.6,
+            -0.6
+          ],
+          "error_m": 0.002344958236242228,
+          "plane_residual_m": 3.408731630294426e-16,
+          "point_board_m": [
+            -1.1643450867015792,
+            0.8355539077853751,
+            -0.7891092603336196
+          ]
+        },
+        {
+          "id": "R-h1",
+          "role": "holdout",
+          "grid": [
+            1,
+            1
+          ],
+          "pixel": [
+            1059.4,
+            854.8
+          ],
+          "ok": true,
+          "reason": null,
+          "point_camera_m": [
+            0.3431962464634838,
+            1.1975370529012366,
+            4.136984558239708
+          ],
+          "floor_xy_m": [
+            0.5952874664143811,
+            0.5988505989894265
+          ],
+          "expected_floor_xy_m": [
+            0.6,
+            0.6
+          ],
+          "error_m": 0.004850679898601122,
+          "plane_residual_m": 5.551115123125783e-16,
+          "point_board_m": [
+            -1.225318571997697,
+            -0.36206248983471356,
+            -0.809829894837846
+          ]
+        },
+        {
+          "id": "R-h2",
+          "role": "holdout",
+          "grid": [
+            1,
+            0
+          ],
+          "pixel": [
+            1201.3,
+            918.4
+          ],
+          "ok": true,
+          "reason": null,
+          "point_camera_m": [
+            0.7568869234476225,
+            1.274442683945378,
+            3.7056498961340942
+          ],
+          "floor_xy_m": [
+            0.5981737239364386,
+            -0.003723639226225206
+          ],
+          "expected_floor_xy_m": [
+            0.6,
+            0.0
+          ],
+          "error_m": 0.004147381504928158,
+          "plane_residual_m": 2.0816681711721685e-16,
+          "point_board_m": [
+            -1.1963523010030013,
+            0.23973192399453658,
+            -0.7994144413082338
+          ]
+        }
+      ],
+      "anchor_rms_px_fit_not_evidence": 0.7751360014193694
+    }
+  },
+  "plane_disagreement": {
+    "status": "disagree",
+    "normal_angle_deg": 1.2936249279361196,
+    "z_at_board_origin_m": {
+      "left": -0.8247756194911642,
+      "right": -0.8060696756993727
+    },
+    "abs_dz_at_board_origin_m": 0.01870594379179147,
+    "right_origin_to_left_plane_m": 0.02716189109922873,
+    "left_origin_to_right_plane_m": 0.05104861399974092,
+    "note_thresholds": {
+      "angle_deg": 1.0,
+      "dz_m": 0.05,
+      "meaning": "reporting thresholds only, not a gate"
+    },
+    "fused": false,
+    "risk": "the two estimated planes do not coincide in the board frame (error sources: extrinsics unverified / annotation pixels / separate local grids); they are NOT merged into a common ground"
+  },
+  "cross_camera": {
+    "pairs": [],
+    "status": "unknown",
+    "reason": "no floor crossing could be identified as the same physical point in both original frames: the Right frame sees the floor to the right of the instrument table, the visible Left crossings lie in front of the table; the table casters that would anchor the identification are hidden in the Right frame (bottom edge, behind the arm/cable bundle). The projected extrinsics were NOT used to guess a pair.",
+    "min_pairs": 3,
+    "extrinsics_independent_check": "not_performed_insufficient_common_holdout"
+  }
+}

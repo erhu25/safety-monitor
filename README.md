@@ -1,103 +1,73 @@
 # Safety Monitor
 
-從 ROG 讀取 CV 人員警示，依序管理 TM20S 的共享地圖、錄製、掃描與抓放。T1 Driver／感測器由操作者在獨立終端啟動並保持運行。每次啟動、暫停及停止都會顯示步驟編號。
+單頁網頁（127.0.0.1:8720）：兩支手機即時偵測人員，同時依序管理 TM20S 的 T2–T5。T1 Driver 由操作者在獨立終端常開。人員進入只停止目前步驟，清空連續 3 秒才恢復。舊的 arm-session（關閉再重啟 driver）流程已移除；本程式不會關閉或重啟 driver。真機另需 Owner 明確「授權」，本交付只做過 1211 錄影模擬。
 
-## 乾跑與設定
-
-使用 Python 3.10 以上，僅需標準函式庫。在專案根目錄執行：
+## 安裝
 
 ```sh
-python3 robot_workflow.py
-python3 -m unittest discover -s tests -v
-python3 -m py_compile *.py tests/*.py
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 ```
 
-第一條指令會列出 T1–T5 的 SSH、工作目錄、環境設定與步驟指令。T3 的 `{anchor_session}` 與 T5 的 `{scan_recording}` 由流程在執行時帶入。測試使用本機假程序和假 SSH。原入口 `workflow.py` 轉交同一流程。
+套件由操作者自行安裝；程式不下載、不安裝任何東西。`pipeline/` 是從 CV 專案整理進來的偵測與校正程式（來源與雜湊見 `pipeline/MANIFEST.md`）。
 
-將 `config.example.json` 複製為已列入 `.gitignore` 的 `config.local.json`。由 Owner 在 ROG 帳號把 `ssh_host` 設成現場使用的 SSH alias，選填 `ssh_user`，填入遠端工作目錄、driver 腳本、ROS setup、ROG 本機 CV 狀態檔與現場校正數值。SSH 驗證採該帳號既有設定，設定檔只放 alias、帳號與路徑，主機金鑰須已由操作者確認。程式使用 `BatchMode`，需先備妥可沿用的 SSH 會話或驗證方式。
+## 官方權重（不在 repo）
 
-`map_ready_pattern` 與 `scan_complete_pattern` 為逐行比對的正規表示式。範例分別比對 ROS launch 啟動程序的訊息與單行 COMPLETE。請以現場已確認的 T2 就緒和 T4 完成輸出設定。T1 來源文件未提供就緒標記，由操作者在 T1 終端確認控制器就緒。
+只使用 Ultralytics 官方預訓練 `yolo26n-pose.pt`。由操作者從 Ultralytics 官方發行處取得，放到 `data/models/yolo26n-pose.pt`（`data/` 不入版控），並確認 SHA-256 等於 `configs/stage20_sync_3d.json` 的 `detection.model.sha256`（`eb3bb826…522a9`）。不符則偵測拒絕啟動。
 
-真機試跑須另獲 Owner 授權。操作順序是先在 ROG 終端執行 T1，再於另一個終端操作 T2–T5。啟動第二條指令前，由操作者確認 T1 就緒、手臂停穩且夾爪為空。
+## 設定與校正
+
+1. `cp config.example.json config.local.json`：填 SSH alias、遠端工作目錄、driver 腳本與 ROS setup。`t1_probe` 開啟時每 5 秒唯讀檢查 T1 是否還在。
+2. 複製 `configs/stage20_live.json` 為 `configs/stage20_live.local.json`，填兩支手機串流位址與機型，`arm.ssh` 填手臂電腦（讀 `/joint_states`，唯讀）。
+3. 校正（2×2 AprilTag 板，ID 0–3）。校正錄製只要手機：把校正用設定的 `arm.ssh` 設為 `null`，然後：
+   `python3 pipeline/stage20_live.py --config <校正設定> record --run cal1 --duration 30`，再 `… calibrate --run cal1 --roi left=X,Y,W,H --roi right=X,Y,W,H`。通過後在 `runs/sessions/cal1/board_pose.json`。
+
+## 啟動與操作
 
 ```sh
-python3 robot_workflow.py --config config.local.json --driver-only --execute
-python3 robot_workflow.py --config config.local.json --execute --empty-gripper-confirmed
+# 真實手機（沿用校正，啟動時短檢查）
+python3 app.py --mode live --config config.local.json --live-config configs/stage20_live.local.json --reuse-calibration runs/sessions/cal1
+# 排練：1211 錄影 + 假 ssh，不連任何機器
+SAFETY_MONITOR_PYTHON=.venv/bin/python rehearsal/run.sh full   # 另有 stop | crash | t1down
 ```
 
-流程結束時會收掉監督中的程序。確認手臂停穩後，由操作者在 T1 終端按 Ctrl-C。遠端程序群組退出的確認只代表程序已結束。實體停止延遲、驅動器內已排程的運動及現場防護仍須另獲授權驗證。
+1. 在獨立終端啟動 T1（`python3 robot_workflow.py --config config.local.json --driver-only --execute`）。
+2. 開網頁，勾選「T1 已就緒、手臂停穩」「夾爪為空」，按「開始」。流程先啟動即時偵測並沿用校正；短檢查失敗即拒絕，不會跑任何步驟。
+3. 頁面顯示雙手機畫面、偵測與人員狀態、連續清空 3 秒倒數、T1–T5 目前步驟、逐步紀錄、本輪掃描與抓放資料夾。沒有新的有效偵測或結果不確定，一律視為有人。
+4. 「停止」：停止目前 T2–T5 程序並確認結束，之後不會自動重跑，要重新按「開始」。
 
-## 中斷與恢復
+## 中斷恢復
 
-`monitor.py` 沿用 CV 的 v1 心跳、來源進度與連續 3 個新鮮 clear 幀判定。啟動作業或遇到人員進入後，流程須再觀察連續 3 秒有效 clear，依 ROG 單調時鐘計算。有人、clear 幀不足或來源重啟都會重置計時。資料缺失、格式錯誤、心跳／畫面逾時或倒退會結束本輪，列出原因。
+| 中斷時 | 恢復（清空連續 3 秒後） | 資料來源 |
+| --- | --- | --- |
+| T2 | 重跑 T2 | — |
+| T3／T4（掃描） | 重啟 T3 用新 anchor，再 T4 重掃 | 新的 `scan_*` 資料夾 |
+| T5（抓放） | 先按「夾爪已確認為空」，再重跑 T5 | 沿用本輪已完成的掃描路徑，不重掃 |
 
-| 步驟 | 程序與進入下一步的條件 | 人員進入時 | 恢復方式 |
-| --- | --- | --- | --- |
-| T1 | `start_robot.sh`，操作者確認 Driver、感測器與控制器就緒 | 獨立終端維持運行 | T1 意外關閉時提示確認遙控器與控制器，由操作者處理 |
-| T2 | `live_mapping.launch.py` 開啟共享地圖及 RViz，觀察就緒標記 | 停止尚在啟動的 T2 | 清空 3 秒後重跑 T2 |
-| T3 | 啟動 RGB-D／TF 記錄器，收到 `SCAN_RGBD_WAITING` 才進入 T4 | 停止 T3，T2 繼續發布地圖 | 清空 3 秒後用新 anchor 重跑 T3 |
-| T4 | 從目前位置掃描。等待掃描完成標記、T3 的 `SCAN_RGBD_COMPLETE` 和兩程序成功退出 | 先停止 T4，再停止本次掃描相依的 T3 | 清空 3 秒後從 T3 建立新錄製，再執行 T4 |
-| T5 | 以本次 T3 路徑執行精定位與抓放。收到 `PIPELINE_SESSION`、狀態 `PICK_PLACE_COMMANDS_COMPLETE`，且程序成功退出 | 停止 T5，保留 T2 與本輪錄製 | 連續 clear 3 秒後以同一路徑重跑 T5。若 T5 可能已啟動，須先由操作者確認夾爪為空 |
+程序意外退出（含 T1）：頁面紅色提示「請確認遙控器設定與控制器狀態」，流程停止，不自動重試。偵測程序死亡同樣停止。
 
-T5 中斷後若可能已啟動，會提示操作者在現場確認手臂停穩、工件與夾爪狀態。確認夾爪為空後，在啟動流程的終端輸入 `EMPTY` 並按 Enter。連續 clear 3 秒且取得確認後才重跑。每次 T5 中斷都重新判斷是否需要確認。若 SSH 尚未送出允許啟動的心跳，確認程序停止後可直接等 clear。已回報成功並正常退出的 T5 視為完成。
+## 本輪資料
 
-T2–T5 分別由 SSH 遠端監督程序管理程序群組。關閉 SSH 命令的輸入或輸入心跳逾時會觸發群組停止，由遠端確認群組已退出。無法確認停止時會中止流程。程序提前退出時會顯示步驟與 exit code，提示檢查遙控器及控制器設定，等待操作者處理。
-
-## 本次資料
-
-下列路徑皆相對於設定中的遠端 workspace。
-
-| 資料 | 存放位置 |
-| --- | --- |
-| 原始房間點雲 | scan_data/middle_direct_*/ |
-| 共享地圖 | scan_data/shared_maps/live_middle_direct_*/v*/ |
-| RGB-D／TF | scan_data/pipe_scan_rgbd/scan_*/，每次啟動 T3 產生帶 UTC 時間戳的唯一 `--anchor-session`，以該次 `SCAN_RGBD_COMPLETE` 回報的完整路徑為準 |
-| 精定位與抓放 | scan_data/pipe_pick_place_pipeline/pipeline_*/，每次 T5 啟動的 `PIPELINE_SESSION` 路徑會顯示在終端，重跑須回報新路徑。用該路徑開啟 overlays/grasp_grounded_sam.png 與 overlays/place_apriltag.png |
+遠端工作目錄下：`scan_data/pipe_scan_rgbd/scan_*/`（T3）、`scan_data/pipe_pick_place_pipeline/pipeline_*/`（T5，內含 `overlays/grasp_grounded_sam.png`、`overlays/place_apriltag.png`）。本機：`runs/monitor/<run>/events.jsonl`、`runs/sessions/<run>/`。
 
 ## 流程圖
 
+原圖：`docs/owner-flowchart.png`。
+
 ```mermaid
 flowchart TD
-  subgraph V["視覺與規劃"]
-    direction LR
-    V1["T4 房間點雲"] --> V2["T5 點雲候選 → 精定位 → AprilTag 放置定位"]
-  end
-  subgraph R["機械手臂"]
-    direction LR
-    D["T1 Driver／感測器<br/>獨立終端常開"] --> M["T2 地圖／RViz"]
-    M --> B["T3 新的錄製 anchor"]
-    B -- "記錄器就緒" --> S["T4 房間掃描"]
-    S -- "T3 與 T4 完成，採本次錄製" --> P["T5 抓取／放置與疊圖"]
-    P --> E["完成"]
-  end
-  subgraph C["安全監測"]
-    direction LR
-    A["手機校正 → 人員偵測／3D 追蹤"] --> H{"CV 狀態"}
-    H -- "有人或未達 clear" --> X["停止目前步驟"]
-    X -- "T2／T3／T4 被中斷" --> G["連續 clear 3 秒"]
-    G -- "T2 或 T3 被中斷" --> Y["重跑被中斷步驟"]
-    G -- "T4 被中斷" --> Z["T3 新資料夾 → T4"]
-    X -- "T5 被中斷" --> Q{"T5 可能已啟動？"}
-    Q -- "是" --> O["操作者確認夾爪為空"]
-    Q -- "否" --> W["連續 clear 3 秒"]
-    O --> W
-    W --> K["用本輪 T3 路徑重跑 T5<br/>顯示新的 PIPELINE_SESSION"]
-    H -- "資料異常或程序提早退出" --> F["結束本輪並提示原因"]
-  end
-  B --> V1
-  V2 --> P
-  H -. "持續監看 T2–T5" .-> M
-  Y -.-> M
-  Y -.-> B
-  Z -.-> B
-  K -.-> P
+  A[開始：偵測就緒＋校正短檢查] -- 失敗 --> R[拒絕，不跑任何步驟]
+  A -- 通過 --> C{連續 clear 3 秒}
+  C --> T2[T2 地圖] --> T3[T3 記錄] --> T4[T4 掃描] --> T5[T5 抓放] --> E[完成：顯示資料夾]
+  T4 -- 有人 --> S1[停 T4+T3] -- 清空 3 秒 --> T3
+  T5 -- 有人 --> S2[停 T5] -- 夾爪確認＋清空 3 秒 --> T5
+  T2 -- 有人 --> S3[停 T2] -- 清空 3 秒 --> T2
+  X[程序意外退出／按停止] --> Z[停止，不自動重試]
 ```
 
-## QA 檢查項目
+## 驗證
 
-- 以假 SSH 執行 `--execute`，逐行核對操作文件中的 T1–T5，含 `cd`、`source`、ROS 環境、參數、唯一 anchor 與錄製路徑替換。確認設定中的 SSH alias 生效，乾跑只列指令，範例設定沒有私有值。
-- 驗證 T2／T3／T4 暫停後連續 clear 3 秒才重跑，並核對 T3／T4 每次重新掃描的 anchor 與錄製路徑。
-- 驗證 T5 只停止本步驟，等 clear 並在需要時取得夾爪確認。以假 SSH 核對重跑沿用同一條 `SCAN_RGBD_COMPLETE:` 路徑、帶 `--empty-gripper-confirmed` 且顯示新的 `PIPELINE_SESSION`。若重複回報工作階段或程序自行提前退出，流程會停下。
-- 核對程序群組停止確認、輸入心跳逾時、尚未確認 clear 時禁止啟動，以及流程圖、恢復表與資料路徑的一致性。執行全部單元測試及 `py_compile`。
-
-以 `python3 scan_history.py` 檢查此獨立 Git 儲存庫已提交的歷史，掃描報告輸出命中數量與大小。
+```sh
+python3 -m unittest discover -s tests -v
+find . -name '*.py' -not -path './.venv/*' -print0 | xargs -0 -r python3 -m py_compile
+python3 rehearsal/compare_commands.py <docs/jacob-test.md> /tmp/safety-monitor-rehearsal/ssh-commands.jsonl /tmp/safety-monitor-rehearsal/tm20s_ws
+```

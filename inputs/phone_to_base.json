@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "base_frame": "base_link",
+  "board_id": "lab_a4_36h11_2x2_20261206",
+  "translation_unit": "m",
+  "transform_convention": "T_A_B maps points from frame B to frame A using column vectors",
+  "board_capture_stamp_ns": 1797055148223385294,
+  "source": {
+    "board_to_base": {
+      "path": "/home/erhu25/Desktop/CodeBase/CV/evidence/stage19-inputs-AIO285-20261212/extracted/tm20s_phone_to_base/file/data/tm20s/board_to_base.json",
+      "sha256": "d4b5f0e0f1dc6e58258d012cd00ea7281173e6cbc92d225829afea8a14f2c76d"
+    },
+    "phone_positions": {
+      "path": "/home/erhu25/Desktop/CodeBase/CV/evidence/owner-inputs-20261211-apriltag/phone_positions.json",
+      "sha256": "1d666d466052c8e03f44ebaca8b2b22b105125c367503dc2e0c411e9c1a8ae36"
+    }
+  },
+  "T_base_phone": {
+    "left": [
+      [
+        0.39876578663108103,
+        0.5245520533712179,
+        -0.7522173826205663,
+        1.9767195567501896
+      ],
+      [
+        0.9159916149450263,
+        -0.26727831341482833,
+        0.2992017121082818,
+        -1.1320388063866038
+      ],
+      [
+        -0.04410452088955845,
+        -0.808336221186558,
+        -0.5870667293885241,
+        1.110691465586069
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "right": [
+      [
+        0.0025482360612819137,
+        -0.18815533617336844,
+        0.9821359763100339,
+        -2.672704554865921
+      ],
+      [
+        -0.9999948665575448,
+        0.0014283581054023156,
+        0.0028682140228077934,
+        -0.6338950566818173
+      ],
+      [
+        -0.0019425116560481189,
+        -0.9821382434579206,
+        -0.18815073049514497,
+        1.1616466159533219
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ]
+  }
+}

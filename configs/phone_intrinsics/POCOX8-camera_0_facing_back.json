@@ -1,0 +1,200 @@
+{
+  "schema_version": 1,
+  "name": "camera 0, facing back",
+  "slug": "camera_0_facing_back",
+  "camera": {
+    "platform": "web",
+    "label": "camera 0, facing back",
+    "usb_vid_pid": null,
+    "device_id": "c991107bcf19e8eb5b8e6b8ae75834574060c89536c4cb53e5c57271f3958a25",
+    "group_id": "d93cb3b783fff0f4c7e1f90f34adef65cdd3ef5af53793b40760a42cea44da55",
+    "microphone": false,
+    "capture_settings": {
+      "width": 1080,
+      "height": 1920,
+      "frame_rate": 30
+    },
+    "user_agent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36"
+  },
+  "intrinsic": {
+    "calibrated_at": "2026-12-12T15:15:33.055Z",
+    "image_size": [
+      1920,
+      1080
+    ],
+    "camera_matrix": [
+      [
+        1502.1315890941692,
+        0,
+        963.6821187057715
+      ],
+      [
+        0,
+        1511.4446022648153,
+        588.7617090336374
+      ],
+      [
+        0,
+        0,
+        1
+      ]
+    ],
+    "dist_coeffs": [
+      0.18368101465153663,
+      -0.7328059263237822,
+      0.014752627190062147,
+      0.0008646425498067802,
+      0.9419279185166511
+    ],
+    "distortion_model": "opencv_plumb_bob",
+    "rms_reprojection_error_px": 0.2276,
+    "per_view_errors_px": [
+      {
+        "index": 0,
+        "ts": "2026-12-12T15:12:35.771Z",
+        "error_px": 0.1361
+      },
+      {
+        "index": 1,
+        "ts": "2026-12-12T15:12:40.831Z",
+        "error_px": 0.2001
+      },
+      {
+        "index": 2,
+        "ts": "2026-12-12T15:12:48.131Z",
+        "error_px": 0.2418
+      },
+      {
+        "index": 3,
+        "ts": "2026-12-12T15:12:51.254Z",
+        "error_px": 0.1616
+      },
+      {
+        "index": 4,
+        "ts": "2026-12-12T15:12:58.545Z",
+        "error_px": 0.1407
+      },
+      {
+        "index": 5,
+        "ts": "2026-12-12T15:13:02.012Z",
+        "error_px": 0.3879
+      },
+      {
+        "index": 6,
+        "ts": "2026-12-12T15:13:05.382Z",
+        "error_px": 0.2229
+      },
+      {
+        "index": 7,
+        "ts": "2026-12-12T15:13:08.830Z",
+        "error_px": 0.3316
+      },
+      {
+        "index": 8,
+        "ts": "2026-12-12T15:13:16.862Z",
+        "error_px": 0.1741
+      },
+      {
+        "index": 9,
+        "ts": "2026-12-12T15:13:24.482Z",
+        "error_px": 0.2134
+      },
+      {
+        "index": 10,
+        "ts": "2026-12-12T15:13:27.909Z",
+        "error_px": 0.2279
+      },
+      {
+        "index": 11,
+        "ts": "2026-12-12T15:13:31.005Z",
+        "error_px": 0.18
+      },
+      {
+        "index": 12,
+        "ts": "2026-12-12T15:13:42.907Z",
+        "error_px": 0.5061
+      },
+      {
+        "index": 13,
+        "ts": "2026-12-12T15:13:55.241Z",
+        "error_px": 0.2812
+      },
+      {
+        "index": 14,
+        "ts": "2026-12-12T15:14:16.436Z",
+        "error_px": 0.3062
+      },
+      {
+        "index": 15,
+        "ts": "2026-12-12T15:14:23.717Z",
+        "error_px": 0.1102
+      },
+      {
+        "index": 16,
+        "ts": "2026-12-12T15:14:26.929Z",
+        "error_px": 0.1416
+      },
+      {
+        "index": 17,
+        "ts": "2026-12-12T15:14:30.762Z",
+        "error_px": 0.2423
+      },
+      {
+        "index": 18,
+        "ts": "2026-12-12T15:14:34.775Z",
+        "error_px": 0.1435
+      },
+      {
+        "index": 19,
+        "ts": "2026-12-12T15:14:38.318Z",
+        "error_px": 0.1446
+      },
+      {
+        "index": 20,
+        "ts": "2026-12-12T15:14:42.313Z",
+        "error_px": 0.1169
+      },
+      {
+        "index": 21,
+        "ts": "2026-12-12T15:14:46.400Z",
+        "error_px": 0.1554
+      },
+      {
+        "index": 22,
+        "ts": "2026-12-12T15:14:49.495Z",
+        "error_px": 0.2059
+      },
+      {
+        "index": 23,
+        "ts": "2026-12-12T15:14:53.206Z",
+        "error_px": 0.1278
+      },
+      {
+        "index": 24,
+        "ts": "2026-12-12T15:14:56.865Z",
+        "error_px": 0.1621
+      },
+      {
+        "index": 25,
+        "ts": "2026-12-12T15:15:00.608Z",
+        "error_px": 0.1381
+      },
+      {
+        "index": 26,
+        "ts": "2026-12-12T15:15:04.168Z",
+        "error_px": 0.2486
+      }
+    ],
+    "num_images": 27,
+    "checkerboard": {
+      "inner_corners": [
+        9,
+        6
+      ],
+      "square_size": 24,
+      "units": "mm",
+      "square_size_mm": 24
+    }
+  },
+  "extrinsic": {}
+}

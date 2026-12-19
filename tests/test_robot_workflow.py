@@ -1,13 +1,6 @@
-import json
-import os
-import pty
-import re
-import select
 from pathlib import Path
 import subprocess
 import sys
-import tempfile
-import time
 import unittest
 from unittest.mock import patch
 
@@ -34,23 +27,6 @@ class RobotWorkflowTests(unittest.TestCase):
         self.assertIn("--record-only", output)
         self.assertIn("--return-from-current", output)
         self.assertIn("SCAN_RGBD_COMPLETE", output)
-
-
-    def test_operator_confirmation_requires_fresh_complete_terminal_input(self):
-        from robot_workflow import operator_confirmed_empty_gripper
-
-        master, slave = pty.openpty()
-        self.addCleanup(os.close, master)
-        with os.fdopen(slave) as terminal, patch("sys.stdin", terminal):
-            os.write(master, b"EMPTY\n")
-            self.assertTrue(select.select([terminal], [], [], 1)[0])
-            self.assertFalse(operator_confirmed_empty_gripper(prompt=True))
-            os.write(master, b"EMPTY\x04")
-            self.assertTrue(select.select([terminal], [], [], 1)[0])
-            self.assertFalse(operator_confirmed_empty_gripper(prompt=False))
-            os.write(master, b"EMPTY\n")
-            self.assertTrue(select.select([terminal], [], [], 1)[0])
-            self.assertTrue(operator_confirmed_empty_gripper(prompt=False))
 
 
 class FakeProcess:
@@ -265,131 +241,39 @@ class SequencingTests(unittest.TestCase):
             self.tick()
         self.assertNotIn(("start", "T5"), self.events)
 
+    def test_missing_stale_or_uncertain_detection_counts_as_a_person(self):
+        self.start_scan()
+        self.assertEqual(self.events[-1], ("start", "T4"))
+        for data in (None, b"Human,false\n", heartbeat(99, 99, age="1.5")):
+            self.workflow.tick(data, self.t + 0.5)
+            self.t += 0.5
+            self.assertEqual(self.events[-2:], [("stop", "T4"), ("stop", "T3")], data)
+            self.assertEqual(self.workflow.step_state["T4"], "paused")
+            self.start_scan_after_clear()
+            self.events.clear()
 
-FAKE_SSH = """import json
-import os
-from pathlib import Path
-import shlex
-import sys
-import time
+    def start_scan_after_clear(self):
+        for _ in range(3):
+            self.tick()
+        self.clear_for_three_seconds()
+        self.processes["T3"].output = ["SCAN_RGBD_WAITING"]
+        self.tick()
 
-root = Path(os.environ["FAKE_SSH_DIR"])
-remote = shlex.split(sys.argv[-1])
-driver = remote[0] == "bash"
-command = remote[-1] if driver else shlex.split(remote[-2])[-1]
-with (root / "commands.jsonl").open("a") as log:
-    print(json.dumps([sys.argv[-2], command]), file=log)
-if driver:
-    sys.exit(0)
-nonce = remote[-3]
-print(f"SAFETY_MONITOR_READY:{nonce}", flush=True)
-assert os.read(0, 1)
-workspace = "/example/remote-home/tm20s_ws"
-code = 0
-if "live_mapping.launch.py" in command:
-    print("[INFO] process started with pid [42]", flush=True)
-    sys.stdin.read()
-    code = 125
-elif "record_scan_pick_place.py" in command:
-    print("SCAN_RGBD_WAITING", flush=True)
-    deadline = time.monotonic() + 4
-    while not (root / "scan-done").exists():
-        if time.monotonic() > deadline:
-            sys.exit(2)
-        time.sleep(0.01)
-    print(f"SCAN_RGBD_COMPLETE: {workspace}/scan_data/pipe_scan_rgbd/scan_round", flush=True)
-elif "tm20s_direct_scan.py" in command:
-    (root / "scan-done").touch()
-    print("COMPLETE", flush=True)
-else:
-    first = not (root / "first-pick").exists()
-    suffix = 1 if first else 2
-    print(f"PIPELINE_SESSION: {workspace}/scan_data/pipe_pick_place_pipeline/pipeline_{suffix}",
-          flush=True)
-    if first:
-        (root / "first-pick").touch()
-        sys.stdin.read()
-        code = 125
-    else:
-        print('PIPELINE_RESULT: {"status": "PICK_PLACE_COMMANDS_COMPLETE"}', flush=True)
-marker = "INTERRUPTED" if code == 125 else "STOPPED"
-print(f"SAFETY_MONITOR_{marker}:{nonce}", flush=True)
-sys.exit(code)
-"""
+    def test_step_states_follow_the_flow(self):
+        self.start_scan()
+        self.assertEqual(self.workflow.step_state,
+                         {"T2": "running", "T3": "running", "T4": "running", "T5": "pending"})
+        self.finish_scan("scan_first")
+        self.assertEqual(self.workflow.step_state["T4"], "done")
+        self.tick(occupied=True)
+        self.assertEqual(self.workflow.step_state["T5"], "paused")
 
-
-class SSHCommandTests(unittest.TestCase):
-    def test_execute_sends_documented_commands_and_retries_pick_with_same_recording(self):
-        from robot_workflow import main
-
-        with tempfile.TemporaryDirectory() as directory:
-            folder = Path(directory)
-            config = json.loads((ROOT / "config.example.json").read_text())
-            config["ssh_host"] = "configured-arm"
-            config_path = folder / "config.json"
-            config_path.write_text(json.dumps(config))
-            transcript = folder / "commands.jsonl"
-            fake_ssh = folder / "ssh"
-            fake_ssh.write_text("#!" + sys.executable + "\n" + FAKE_SSH)
-            fake_ssh.chmod(0o700)
-
-            seq = 0
-            interrupt_until = None
-            deadline = time.monotonic() + 14
-
-            def status(_):
-                nonlocal seq, interrupt_until
-                now = time.monotonic()
-                if now > deadline:
-                    return None
-                seq += 1
-                if interrupt_until is None and (folder / "first-pick").exists():
-                    interrupt_until = now + 0.2
-                return heartbeat(seq, seq + 3, human=(
-                    interrupt_until is not None and now < interrupt_until
-                ))
-
-            argv = ["robot_workflow.py", "--config", str(config_path)]
-            env = {"PATH": f'{folder}:{os.environ["PATH"]}', "FAKE_SSH_DIR": directory}
-            with patch.dict(os.environ, env):
-                dry = subprocess.run([sys.executable, *argv], cwd=ROOT, capture_output=True,
-                                     text=True, timeout=5)
-                self.assertEqual(dry.returncode, 0, dry.stderr)
-                self.assertFalse(transcript.exists())
-                with patch("sys.argv", argv + ["--execute", "--driver-only"]):
-                    self.assertEqual(main(), 1)  # Standalone T1 exit is reported.
-                with (patch("sys.argv", argv + ["--execute", "--empty-gripper-confirmed"]),
-                      patch("robot_workflow.read_status", side_effect=status),
-                      patch("robot_workflow.operator_confirmed_empty_gripper",
-                            return_value=True),
-                      self.assertLogs(level="INFO") as logs):
-                    result = main()
-                self.assertEqual(result, 0, "\n".join(logs.output))
-
-            calls = [json.loads(line) for line in transcript.read_text().splitlines()]
-            self.assertEqual([call[0] for call in calls], ["configured-arm"] * 6)
-            commands = [call[1] for call in calls]
-            ros = (
-                "cd /example/remote-home/tm20s_ws && "
-                "source /opt/ros/humble/setup.bash && "
-                "source /example/remote-home/tm_ws/install/setup.bash && "
-                "source /example/remote-home/tm20s_ws/install/setup.bash && "
-                "export ROS_DOMAIN_ID=42 ROS_LOCALHOST_ONLY=0 && "
-            )
-            self.assertEqual(commands[0], "export ROS_DOMAIN_ID=42 ROS_LOCALHOST_ONLY=0 && "
-                             "PYTHONNOUSERSITE=1 /example/remote-home/sensor_bringup/start_robot.sh")
-            self.assertEqual(commands[1], ros + "PYTHONNOUSERSITE=1 ros2 launch "
-                             "collab_mapping_ros live_mapping.launch.py start_rviz:=true")
-            self.assertRegex(commands[2], "^" + re.escape(
-                ros + "PYTHONNOUSERSITE=1 /usr/bin/python3 scripts/record_scan_pick_place.py "
-                "--anchor-session pipe_chair_") + r"\d{8}_\d{6}_\d{6}_[a-f0-9]{8} --record-only$")
-            self.assertEqual(commands[3], ros + "PYTHONNOUSERSITE=1 /usr/bin/python3 "
-                             "scripts/tm20s_direct_scan.py --return-from-current "
-                             "--require-project-speed 100 --execute")
-            pick = (ros + "PYTHONNOUSERSITE=1 /usr/bin/python3 scripts/run_pipe_pick_place.py "
-                    "--scan-recording /example/remote-home/tm20s_ws/scan_data/pipe_scan_rgbd/scan_round "
-                    "--empty-gripper-confirmed --execute --auto")
-            self.assertEqual(commands[4:], [pick, pick])
-            sessions = [line.rsplit("/", 1)[-1] for line in logs.output
-                        if "[T5] PIPELINE_SESSION:" in line]
-            self.assertEqual(sessions, ["pipeline_1", "pipeline_2"])
+    def test_user_stop_stops_only_the_current_steps_and_never_restarts(self):
+        self.start_scan()
+        self.workflow.user_stop()
+        self.assertEqual(self.events[-3:], [("stop", "T4"), ("stop", "T3"), ("stop", "T2")])
+        starts = self.events.count(("start", "T5")) + self.events.count(("start", "T2"))
+        for _ in range(12):
+            self.tick()
+        self.assertEqual(self.events.count(("start", "T2")) + self.events.count(("start", "T5")),
+                         starts)

@@ -1,0 +1,27 @@
+{
+  "schema": "stage19-risk-reevaluation-config/1",
+  "ticket": "AIO-288",
+  "output_root": "runs/stage19",
+  "stage18_config": "configs/stage18_risk_integration.json",
+  "stage18_config_sha256": "3c7d5d72ca6f795c68ffc3d65a9551efe090fab1eef9ceda434a5d1e75e231db",
+  "extrinsics": {
+    "phone_to_base": "inputs/phone_to_base.json",
+    "phone_to_base_sha256": "5dc7e87396ac5cc340ce304e8e0a18ec979663520cf8f4935fae6e4864416f28",
+    "phone_positions": "inputs/phone_positions.json",
+    "phone_positions_sha256": "1d666d466052c8e03f44ebaca8b2b22b105125c367503dc2e0c411e9c1a8ae36",
+    "board_to_base": "inputs/board_to_base.json",
+    "board_to_base_sha256": "d4b5f0e0f1dc6e58258d012cd00ea7281173e6cbc92d225829afea8a14f2c76d"
+  },
+  "slice1": {
+    "audit_result": "evidence/stage19-phone-to-base/AIO-286-20261212T071308Z/audit/result.json",
+    "audit_result_sha256": "3fc1aae32882aed49211023b63d126eb48334bcd4d0a00d4b3c5ce0cb91cc6f4",
+    "attachments_on": "AIO-285"
+  },
+  "adapter_demo": {
+    "note": "synthetic only: base_link point from the stage18 synthetic head waypoint at t=1.4 s, expressed in the phone frame through the inverse of the real T_base_phone, then converted back by the adapter",
+    "base_point_m": [0.189, -0.277, 0.949],
+    "t_traj_s": 1.4,
+    "confidence": 0.9,
+    "far_base_point_m": [3.0, 3.0, 3.0]
+  }
+}

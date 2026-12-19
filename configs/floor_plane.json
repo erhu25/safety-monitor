@@ -1,0 +1,555 @@
+{
+ "schema": "stage20-floor-single/1/plane",
+ "ticket": "AIO-370",
+ "estimated_utc": "2026-12-15T14:49:29Z",
+ "computed_utc": "2026-12-15T18:40:29Z",
+ "frame": "base_link",
+ "pitch_m": 0.6,
+ "pitch_source": "Owner, 2026-12-11: tile 59 x 59 cm + 1 cm black seam (configs/stage17_floor_plane.json tile_params.pitch_m)",
+ "method": "tile seam crossings of one recorded frame per camera, lattice-on-a-plane fit through T_base_phone of the calibration (see tools/aio370_floor_from_tiles.py)",
+ "claim": "ESTIMATE: depends on T_base_phone (unverified against a 5 cm measurement) and on the tile pitch given by the Owner; not a tape measurement of the base height",
+ "source": {
+  "run": "aio370-rt7",
+  "config": "/home/erhu25/Desktop/CodeBase/CV/configs/aio370_floor_tiles_rt7.json",
+  "config_sha256": "f82ae809145997c0b0bee46922d75608b56aff074d1e5a649329201f2479493a",
+  "board_pose": "evidence/stage20-sync-3d/aio370-cal8/board_pose.json",
+  "board_pose_sha256": "07001c903daaf56504ec6377598625d81c8f560ec12869d8d60118597ce8e962",
+  "board_pose_run": "aio370-cal8"
+ },
+ "gates": {
+  "min_crossings": 6,
+  "max_rms_px": 3.0,
+  "max_leave_one_out_m": 0.05,
+  "max_tilt_deg": 5.0,
+  "z_plausible_m": [
+   -1.2,
+   -0.5
+  ],
+  "max_z_std_1px_m": 0.02,
+  "note": "fixed before the first fit. min_crossings 6: the plane and the lattice pose are 6 unknowns, 6 crossings = 12 equations. z_plausible: the Owner's estimate is about 0.8 m."
+ },
+ "cameras": {
+  "left": {
+   "frame_seq": 301,
+   "frame_t_wall_ns": 1797346169877312128,
+   "rotation_deg": 0,
+   "lines": {
+    "B1": {
+     "family": "i",
+     "index": 0,
+     "seed": [
+      [
+       305,
+       828
+      ],
+      [
+       400,
+       960
+      ]
+     ],
+     "segments": 6,
+     "segment_length_px": 594.6,
+     "line_abc": [
+      0.8137875962049662,
+      -0.5811624112612093,
+      234.35953261414022
+     ],
+     "used": true
+    },
+    "B2": {
+     "family": "i",
+     "index": 1,
+     "seed": [
+      [
+       530,
+       738
+      ],
+      [
+       785,
+       975
+      ]
+     ],
+     "segments": 7,
+     "segment_length_px": 940.6,
+     "line_abc": [
+      -0.6949580218738514,
+      0.7190503096676779,
+      -158.02288769804755
+     ],
+     "used": true
+    },
+    "B3": {
+     "family": "i",
+     "index": 2,
+     "seed": [
+      [
+       720,
+       655
+      ],
+      [
+       985,
+       860
+      ]
+     ],
+     "segments": 7,
+     "segment_length_px": 757.6,
+     "line_abc": [
+      -0.5965190779756853,
+      0.8025988970905944,
+      -94.95936454213398
+     ],
+     "used": true
+    },
+    "B4": {
+     "family": "i",
+     "index": 3,
+     "seed": [
+      [
+       925,
+       615
+      ],
+      [
+       1005,
+       665
+      ]
+     ],
+     "segments": 4,
+     "segment_length_px": 329.7,
+     "line_abc": [
+      -0.5142308815605318,
+      0.85765179440696,
+      -52.09857483079384
+     ],
+     "used": true
+    },
+    "A3": {
+     "family": "j",
+     "index": 0,
+     "seed": [
+      [
+       650,
+       1055
+      ],
+      [
+       985,
+       860
+      ]
+     ],
+     "segments": 4,
+     "segment_length_px": 762.8,
+     "line_abc": [
+      0.5103017314334961,
+      0.859995431904133,
+      -1241.1201082512084
+     ],
+     "used": true
+    },
+    "A1": {
+     "family": "j",
+     "index": 1,
+     "seed": [
+      [
+       400,
+       960
+      ],
+      [
+       1005,
+       665
+      ]
+     ],
+     "segments": 10,
+     "segment_length_px": 2001.4,
+     "line_abc": [
+      -0.4395046595488788,
+      -0.8982403098474394,
+      1038.4581814870064
+     ],
+     "used": true
+    },
+    "A2": {
+     "family": "j",
+     "index": 2,
+     "seed": [
+      [
+       305,
+       828
+      ],
+      [
+       720,
+       655
+      ]
+     ],
+     "segments": 11,
+     "segment_length_px": 1411.4,
+     "line_abc": [
+      0.38407208662221914,
+      0.9233031096436612,
+      -881.7829933448231
+     ],
+     "used": true
+    }
+   },
+   "status": "ok",
+   "reason": null,
+   "crossings": [
+    {
+     "grid": [
+      0,
+      1
+     ],
+     "pixel": [
+      398.42,
+      961.16
+     ],
+     "residual_px": 0.215,
+     "point_base_m": [
+      -0.366,
+      -1.7665,
+      -0.8378
+     ]
+    },
+    {
+     "grid": [
+      0,
+      2
+     ],
+     "pixel": [
+      303.8,
+      828.66
+     ],
+     "residual_px": 0.361,
+     "point_base_m": [
+      -0.7896,
+      -2.1914,
+      -0.844
+     ]
+    },
+    {
+     "grid": [
+      1,
+      0
+     ],
+     "pixel": [
+      784.3,
+      977.79
+     ],
+     "residual_px": 0.484,
+     "point_base_m": [
+      -0.367,
+      -0.9181,
+      -0.852
+     ]
+    },
+    {
+     "grid": [
+      1,
+      1
+     ],
+     "pixel": [
+      643.18,
+      841.4
+     ],
+     "residual_px": 0.234,
+     "point_base_m": [
+      -0.7905,
+      -1.343,
+      -0.8582
+     ]
+    },
+    {
+     "grid": [
+      1,
+      2
+     ],
+     "pixel": [
+      531.85,
+      733.79
+     ],
+     "residual_px": 0.221,
+     "point_base_m": [
+      -1.2141,
+      -1.768,
+      -0.8644
+     ]
+    },
+    {
+     "grid": [
+      2,
+      0
+     ],
+     "pixel": [
+      991.2,
+      855.01
+     ],
+     "residual_px": 0.432,
+     "point_base_m": [
+      -0.7915,
+      -0.4946,
+      -0.8724
+     ]
+    },
+    {
+     "grid": [
+      2,
+      1
+     ],
+     "pixel": [
+      842.0,
+      744.12
+     ],
+     "residual_px": 0.127,
+     "point_base_m": [
+      -1.2151,
+      -0.9195,
+      -0.8786
+     ]
+    },
+    {
+     "grid": [
+      2,
+      2
+     ],
+     "pixel": [
+      721.8,
+      654.78
+     ],
+     "residual_px": 0.515,
+     "point_base_m": [
+      -1.6387,
+      -1.3445,
+      -0.8848
+     ]
+    },
+    {
+     "grid": [
+      3,
+      1
+     ],
+     "pixel": [
+      1005.95,
+      663.89
+     ],
+     "residual_px": 0.272,
+     "point_base_m": [
+      -1.6396,
+      -0.4961,
+      -0.899
+     ]
+    }
+   ],
+   "normal_base": [
+    -0.03134392225143443,
+    0.016681052244378807,
+    0.9993694517213924
+   ],
+   "d": 0.8552815528995598,
+   "z_at_base_origin_m": -0.8558211894773806,
+   "tilt_vs_base_z_deg": 2.0347901441521365,
+   "rms_px": 0.3427156428715041,
+   "max_residual_px": 0.5153229468292133,
+   "camera_centre_base_m": [
+    1.7674854002063571,
+    -0.3291090339818538,
+    1.422689827994422
+   ],
+   "camera_height_above_floor_m": 2.2161844963173856,
+   "leave_one_out": [
+    {
+     "grid": [
+      0,
+      1
+     ],
+     "error_m": 0.0011069683862983057,
+     "z_at_base_origin_m": -0.8547229781552456
+    },
+    {
+     "grid": [
+      0,
+      2
+     ],
+     "error_m": 0.0021289685306248337,
+     "z_at_base_origin_m": -0.8569892277077142
+    },
+    {
+     "grid": [
+      1,
+      0
+     ],
+     "error_m": 0.002513319012650934,
+     "z_at_base_origin_m": -0.8572589324963168
+    },
+    {
+     "grid": [
+      1,
+      1
+     ],
+     "error_m": 0.0007878976974575778,
+     "z_at_base_origin_m": -0.8559924053428135
+    },
+    {
+     "grid": [
+      1,
+      2
+     ],
+     "error_m": 0.0010573221742138472,
+     "z_at_base_origin_m": -0.8556606688468644
+    },
+    {
+     "grid": [
+      2,
+      0
+     ],
+     "error_m": 0.002346023538105217,
+     "z_at_base_origin_m": -0.8537629325662071
+    },
+    {
+     "grid": [
+      2,
+      1
+     ],
+     "error_m": 0.000626597554706561,
+     "z_at_base_origin_m": -0.8556799281455006
+    },
+    {
+     "grid": [
+      2,
+      2
+     ],
+     "error_m": 0.00321395805498867,
+     "z_at_base_origin_m": -0.8556163658835826
+    },
+    {
+     "grid": [
+      3,
+      1
+     ],
+     "error_m": 0.0017258420987443486,
+     "z_at_base_origin_m": -0.8565537602907142
+    }
+   ],
+   "leave_one_out_max_m": 0.00321395805498867,
+   "z_spread_1px_noise_m": {
+    "std": 0.006555266424593044,
+    "min": -0.8675254579727422,
+    "max": -0.8403638808692288,
+    "trials": 40
+   },
+   "overlay": "overlay_left.jpg"
+  },
+  "right": {
+   "frame_seq": 301,
+   "frame_t_wall_ns": 1797346169869731094,
+   "rotation_deg": 180,
+   "lines": {
+    "Q1": {
+     "family": "i",
+     "index": 0,
+     "seed": [
+      [
+       1187,
+       894
+      ],
+      [
+       1344,
+       773
+      ]
+     ],
+     "segments": 6,
+     "segment_length_px": 540.4,
+     "line_abc": [
+      -0.6186710850076433,
+      -0.7856501056930274,
+      1440.058418236085
+     ],
+     "used": true
+    },
+    "Q2": {
+     "family": "i",
+     "index": 1,
+     "seed": [
+      [
+       1287,
+       1066
+      ],
+      [
+       1387,
+       973
+      ]
+     ],
+     "segments": 0,
+     "segment_length_px": 0.0,
+     "line_abc": null,
+     "used": false
+    },
+    "Q3": {
+     "family": "i",
+     "index": 2,
+     "seed": [
+      [
+       1637,
+       1048
+      ],
+      [
+       1680,
+       987
+      ]
+     ],
+     "segments": 2,
+     "segment_length_px": 188.9,
+     "line_abc": [
+      0.8276736013358682,
+      0.5612097733038103,
+      -1943.160988913448
+     ],
+     "used": true
+    },
+    "Pb": {
+     "family": "j",
+     "index": 0,
+     "seed": [
+      [
+       1187,
+       894
+      ],
+      [
+       1637,
+       1048
+      ]
+     ],
+     "segments": 10,
+     "segment_length_px": 1208.8,
+     "line_abc": [
+      -0.32529409564330547,
+      0.9456128971939861,
+      -463.6300064411339
+     ],
+     "used": true
+    },
+    "Pa": {
+     "family": "j",
+     "index": 1,
+     "seed": [
+      [
+       1173,
+       729
+      ],
+      [
+       1687,
+       862
+      ]
+     ],
+     "segments": 5,
+     "segment_length_px": 779.5,
+     "line_abc": [
+      0.24705838362844063,
+      -0.969000596015762,
+      414.89735529180905
+     ],
+     "used": true
+    }
+   },
+   "status": "rejected",
+   "reason": "only 3 crossings (need 6)"
+  }
+ }
+}

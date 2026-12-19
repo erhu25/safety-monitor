@@ -1,0 +1,99 @@
+{
+  "provenance": {
+    "kind": "reconstructed_from_historical_move_event",
+    "source_path": "/home/jacob/tm20s_ws/scan_data/middle_direct_20261211_182345_120302/events.jsonl",
+    "event": "MOVE",
+    "waypoint": "RETURN_POSE_001",
+    "logged_at_utc": "2026-12-11T10:23:46.532926+00:00",
+    "construction_source": "/home/jacob/tm20s_ws/scripts/tm20s_direct_scan.py:462"
+  },
+  "action_type": "control_msgs/action/FollowJointTrajectory",
+  "goal": {
+    "trajectory": {
+      "header": {
+        "stamp": {
+          "sec": 0,
+          "nanosec": 0
+        },
+        "frame_id": ""
+      },
+      "joint_names": [
+        "joint_1",
+        "joint_2",
+        "joint_3",
+        "joint_4",
+        "joint_5",
+        "joint_6"
+      ],
+      "points": [
+        {
+          "positions": [
+            1.5548258823699095,
+            -1.539051446601152,
+            2.008034380880215,
+            -0.49235996259069664,
+            -4.6605122002466,
+            0.1162889263691275
+          ],
+          "velocities": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "accelerations": [],
+          "effort": [],
+          "time_from_start": {
+            "sec": 0,
+            "nanosec": 0
+          }
+        },
+        {
+          "positions": [
+            1.5548258823699095,
+            -1.539051812785802,
+            2.008034380880215,
+            -0.3561959482300919,
+            -4.6605129991949275,
+            0.11628930087615579
+          ],
+          "velocities": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "accelerations": [],
+          "effort": [],
+          "time_from_start": {
+            "sec": 3,
+            "nanosec": 60000000
+          }
+        }
+      ]
+    },
+    "multi_dof_trajectory": {
+      "header": {
+        "stamp": {
+          "sec": 0,
+          "nanosec": 0
+        },
+        "frame_id": ""
+      },
+      "joint_names": [],
+      "points": []
+    },
+    "path_tolerance": [],
+    "component_path_tolerance": [],
+    "goal_tolerance": [],
+    "component_goal_tolerance": [],
+    "goal_time_tolerance": {
+      "sec": 0,
+      "nanosec": 0
+    }
+  }
+}

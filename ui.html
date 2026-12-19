@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safety Monitor｜T1–T5 單頁操作</title>
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--ink:#1c2430;--mute:#667085;--line:#dfe4ec;--pri:#1f5fd0;--pri-d:#184aa3;--ok:#16794a;--ok-bg:#e5f5ec;
+--bad:#b3261e;--bad-bg:#fdecea;--warn:#8a5a00;--warn-bg:#fff4d6;--info-bg:#e8f0fe}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Sans CJK TC","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+header{background:#14213d;color:#fff;padding:12px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:19px;margin:0;font-weight:600}
+#mode{font-size:12.5px;background:#2b3b66;border-radius:10px;padding:1px 10px}
+#state{margin-left:auto;font-weight:700;padding:3px 14px;border-radius:12px;background:#e6e9ef;color:#344}
+#state.running{background:var(--ok-bg);color:var(--ok)}#state.starting{background:var(--info-bg);color:var(--pri-d)}
+#state.fault,#state.refused{background:var(--bad-bg);color:var(--bad)}#state.completed{background:var(--ok);color:#fff}
+.notice{background:var(--warn-bg);color:var(--warn);padding:6px 24px;font-size:13px;border-bottom:1px solid #f0dca0}
+#alert{background:var(--bad);color:#fff;padding:12px 24px;font-size:16px;font-weight:600}
+main{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:16px 24px;max-width:1500px;margin:0 auto}
+@media(max-width:1000px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card h2{font-size:15px;margin:0 0 8px}
+.full{grid-column:1/-1}
+.cams{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cam{position:relative;background:#101623;border-radius:8px;min-height:150px;overflow:hidden}
+.cam img{width:100%;display:block}
+.cam span{position:absolute;left:8px;top:6px;background:#000a;color:#fff;border-radius:6px;padding:1px 8px;font-size:12.5px}
+.cam em{position:absolute;right:8px;top:6px;font-style:normal;background:#000a;color:#fff;border-radius:6px;padding:1px 8px;font-size:12.5px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile{border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.tile .k{font-size:12.5px;color:var(--mute)}.tile .v{font-size:21px;font-weight:700}.tile .n{font-size:12px;color:var(--mute);word-break:break-all}
+.tile.present .v,.tile.unknown .v{color:var(--bad)}.tile.clear .v{color:var(--ok)}
+#countdown{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.st{border:2px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff}
+.st b{font-size:16px}.st small{display:block;color:var(--mute)}
+.st.running{border-color:var(--pri);background:var(--info-bg)}
+.st.paused{border-color:#d49a00;background:var(--warn-bg)}
+.st.done{border-color:var(--ok);background:var(--ok-bg)}
+.st.current{box-shadow:0 0 0 4px #9bbcf5}
+.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+button{font:inherit;border-radius:7px;border:1px solid var(--pri);background:var(--pri);color:#fff;padding:9px 20px;cursor:pointer}
+button.stop{background:var(--bad);border-color:var(--bad)}
+button.confirm{background:var(--warn);border-color:var(--warn)}
+button:disabled{background:#e6e9ef;border-color:#d5dae3;color:#98a1b0;cursor:not-allowed}
+label.chk{display:flex;gap:6px;align-items:center;font-size:14px}
+#gripperBox{border:2px solid #d49a00;background:var(--warn-bg);border-radius:8px;padding:10px 14px;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{border-top:1px solid var(--line);padding:3px 8px;text-align:left;vertical-align:top}
+td.t{white-space:nowrap}
+#events{max-height:320px;overflow:auto}
+tr.error td{color:var(--bad)}tr.warning td{color:var(--warn)}tr.user td{color:var(--pri-d)}
+.mono{font-family:"DejaVu Sans Mono",monospace;font-size:12.5px;word-break:break-all}
+</style>
+</head>
+<body>
+<header><h1>Safety Monitor</h1><span id="mode"></span><span id="state">待機</span></header>
+<div class="notice">T1 Driver／感測器由操作者在獨立終端啟動並保持運行；本頁只停止目前的 T2–T5 步驟。停止只是程序層級，不是安全裝置。</div>
+<div id="alert" hidden></div>
+<main>
+  <section class="card full"><h2>雙手機畫面與偵測</h2>
+    <div class="cams">
+      <div class="cam"><span>Left</span><em id="camL">—</em><img id="imgL" alt="Left"></div>
+      <div class="cam"><span>Right</span><em id="camR">—</em><img id="imgR" alt="Right"></div>
+    </div></section>
+  <section class="card"><h2>偵測與人員狀態</h2>
+    <div class="tiles">
+      <div class="tile" id="tPerson"><div class="k">人員狀態</div><div class="v" id="person">—</div><div class="n" id="personNote"></div></div>
+      <div class="tile"><div class="k">連續清空倒數（需 3 秒）</div><div class="v" id="countdown">—</div><div class="n" id="countNote"></div></div>
+      <div class="tile"><div class="k">偵測</div><div class="v" id="det">—</div><div class="n" id="detNote"></div></div>
+      <div class="tile"><div class="k">T1 Driver</div><div class="v" id="t1">—</div><div class="n" id="t1Note"></div></div>
+    </div></section>
+  <section class="card"><h2>操作</h2>
+    <div class="bar">
+      <label class="chk"><input type="checkbox" id="okT1">T1 已就緒、手臂停穩</label>
+      <label class="chk"><input type="checkbox" id="okGrip">夾爪為空</label>
+    </div>
+    <div class="bar" style="margin-top:10px">
+      <button id="btnStart">開始</button><button id="btnStop" class="stop" disabled>停止</button>
+    </div>
+    <div id="gripperBox" hidden><b>T5 已被中斷，夾爪可能仍夾著工件。</b>
+      <div>請現場確認手臂停穩、工件狀態並確認夾爪為空，再按下按鈕；之後仍須連續 clear 3 秒才會重跑 T5。</div>
+      <button id="btnGrip" class="confirm" style="margin-top:8px">夾爪已確認為空</button></div>
+    <div class="mono" id="msg" style="margin-top:8px"></div></section>
+  <section class="card full"><h2>T1–T5 目前步驟</h2><div class="steps" id="steps"></div></section>
+  <section class="card"><h2>本輪資料夾</h2>
+    <table><tr><td>偵測輸出</td><td class="mono" id="pRun">—</td></tr>
+    <tr><td>掃描錄製（T3，T4 完成後）</td><td class="mono" id="pScan">—</td></tr>
+    <tr><td>抓放（T5 PIPELINE_SESSION）</td><td class="mono" id="pPick">—</td></tr>
+    <tr><td>抓放疊圖</td><td class="mono" id="pOver">—</td></tr></table></section>
+  <section class="card"><h2>偵測輸出（最後幾行）</h2><div class="mono" id="detLog" style="max-height:150px;overflow:auto"></div></section>
+  <section class="card full"><h2>逐步紀錄 <span class="mono" id="evCount"></span></h2>
+    <div id="events"><table><tbody id="evBody"></tbody></table></div></section>
+</main>
+<script>
+const TOKEN="__TOKEN__";
+const $=id=>document.getElementById(id);
+const STATES={idle:"待機",starting:"啟動偵測中",running:"執行中",stopped:"已停止",refused:"拒絕啟動",fault:"故障／意外退出",completed:"已完成"};
+const SSTATE={pending:"尚未執行",running:"執行中",paused:"已暫停",done:"完成"};
+const PERSON={present:"有人",clear:"無人",unknown:"不確定（視為有人）"};
+let last=null,first=true;
+async function post(path,body){const r=await fetch(path,{method:"POST",headers:{"X-Token":TOKEN,"Content-Type":"application/json"},body:JSON.stringify(body||{})});
+  const j=await r.json();$("msg").textContent=j.ok?"":(j.error||"失敗");return j;}
+$("btnStart").onclick=()=>post("/api/start",{t1_ready:$("okT1").checked,gripper_empty:$("okGrip").checked});
+$("btnStop").onclick=()=>post("/api/stop");
+$("btnGrip").onclick=()=>post("/api/confirm-gripper");
+function render(s){
+  last=s;const run=["starting","running"].includes(s.state);
+  $("mode").textContent=s.mode==="rehearse"?"模擬排練（1211 錄影）":"真實手機";
+  $("state").textContent=STATES[s.state]||s.state;$("state").className=s.state;
+  $("alert").hidden=!s.alert;if(s.alert)$("alert").textContent=s.alert.text;
+  $("btnStart").disabled=run;$("btnStop").disabled=!run;$("okT1").disabled=run;$("okGrip").disabled=run;
+  const f=s.flow||{};
+  $("gripperBox").hidden=!(s.state==="running"&&f.awaiting_empty_gripper);
+  const p=s.person;$("person").textContent=p?PERSON[p]:"—";$("tPerson").className="tile "+(p||"");
+  $("personNote").textContent=s.monitor_reason?("來源判定："+s.monitor_reason):"";
+  const c=f.clear_remaining_s;
+  $("countdown").textContent=(c==null)?(s.state==="running"?"0.0 s 未開始計時":"—"):c.toFixed(1)+" s";
+  $("countNote").textContent=f.hold_reason?("暫停原因："+f.hold_reason):"";
+  const d=s.detection||{},dec=d.decision;
+  $("det").textContent=s.detector_alive?"運行中":(s.detector_exit==null?"—":"已結束 exit "+s.detector_exit);
+  $("detNote").textContent=dec?(dec.status+(dec.reasons.length?"："+dec.reasons.join("、"):"")+"；追蹤 "+dec.persons_tracked+" 人；"+(dec.min_distance_m==null?"":"最近 "+dec.min_distance_m.toFixed(2)+" m；")+"資料 "+dec.age_s+" s 前"):"";
+  for(const [cam,id] of [["left","camL"],["right","camR"]]){const v=(d.cameras||{})[cam];$(id).textContent=v?("偵測到 "+v.persons+" 人 · "+v.age_s+" s 前"):"無新偵測";}
+  const t1=s.t1;$("t1").textContent=({running:"運行中",down:"已退出",unknown:"未確認"})[t1.state]||t1.state;
+  $("t1Note").textContent=t1.probe?"每 5 秒唯讀檢查 start_robot.sh":"未啟用檢查（由操作者終端確認）";
+  $("steps").innerHTML=s.steps.map(x=>`<div class="st ${x.state} ${x.current?"current":""}" data-step="${x.id}"><b>${x.id}</b> ${x.name}<small>${SSTATE[x.state]||x.state}${x.current?" ◀ 目前":""}</small></div>`).join("")+
+    `<div class="st ${t1.state==="down"?"paused":"done"}" data-step="T1"><b>T1</b> ${t1.name}<small>操作者終端常開</small></div>`;
+  $("pRun").textContent=s.run?("runs/monitor/"+s.run):"—";
+  $("pScan").textContent=f.scan_recording||"—";$("pPick").textContent=f.pipeline_session||"—";
+  $("pOver").textContent=f.pipeline_session?(f.pipeline_session+"/overlays/grasp_grounded_sam.png ； …/overlays/place_apriltag.png"):"—";
+  $("detLog").textContent=(s.detector_lines||[]).join("\n");
+  $("evCount").textContent="（共 "+s.event_total+" 筆）";
+  const tb=$("evBody"),stick=$("events").scrollTop+$("events").clientHeight>=$("events").scrollHeight-8;
+  tb.innerHTML=s.events.map(e=>`<tr class="${e.level} ${e.kind}"><td class="mono t">${e.t.slice(11,23)}</td><td class="t">${e.stage||""}</td><td>${e.text.replace(/</g,"&lt;")}</td></tr>`).join("");
+  if(stick||first)$("events").scrollTop=$("events").scrollHeight;first=false;
+}
+async function poll(){try{const r=await fetch("/api/state");render(await r.json());}catch(e){}setTimeout(poll,400);}
+function frames(){for(const [cam,id] of [["left","imgL"],["right","imgR"]]){const im=new Image();im.onload=()=>{$(id).src=im.src};im.src="/frame/"+cam+".jpg?"+Date.now();}setTimeout(frames,700);}
+poll();frames();
+</script>
+</body>
+</html>

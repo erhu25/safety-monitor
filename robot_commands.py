@@ -22,10 +22,11 @@ class Config:
     workspace: str
     driver_script: str
     setup: tuple[str, ...]
-    status_file: Path
     domain_id: int
     map_ready: re.Pattern[str]
     scan_complete: re.Pattern[str]
+    ssh_command: tuple[str, ...] = ("ssh",)
+    t1_probe: bool = True
 
     @classmethod
     def load(cls, path: Path) -> "Config":
@@ -38,8 +39,7 @@ class Config:
         if not isinstance(data["ros_setup"], list) or not data["ros_setup"]:
             raise ValueError("ros_setup 必須是路徑清單")
         setup = tuple(data["ros_setup"])
-        paths = (data["workspace"], data["driver_script"],
-                 data["status_file"], *setup)
+        paths = (data["workspace"], data["driver_script"], *setup)
         if any(not isinstance(p, str) or not p.startswith("/") or
                "\n" in p or "\x00" in p or ".." in PurePosixPath(p).parts for p in paths):
             raise ValueError("路徑必須是絕對路徑")
@@ -49,16 +49,28 @@ class Config:
         markers = (data["map_ready_pattern"], data["scan_complete_pattern"])
         if any(not isinstance(marker, str) or not marker.strip() for marker in markers):
             raise ValueError("就緒與完成標記不得留空")
-        return cls(host, user, *paths[:2], setup, Path(paths[2]), domain_id,
-                   *(re.compile(marker) for marker in markers))
+        ssh_command = tuple(data.get("ssh_command", ["ssh"]))
+        if not ssh_command or any(not isinstance(part, str) or not part for part in ssh_command):
+            raise ValueError("ssh_command 必須是非空字串清單")
+        return cls(host, user, *paths[:2], setup, domain_id,
+                   *(re.compile(marker) for marker in markers), ssh_command,
+                   data.get("t1_probe", True) is True)
 
     def ssh(self, command: str, *, terminal: bool = False) -> list[str]:
-        options = ["ssh", "-tt" if terminal else "-T", "-o", "BatchMode=yes",
+        options = [*self.ssh_command, "-tt" if terminal else "-T", "-o", "BatchMode=yes",
                    "-o", "ConnectTimeout=5", "-o", "ServerAliveInterval=2",
                    "-o", "ServerAliveCountMax=2"]
         if self.user is not None:
             options.extend(("-l", self.user))
         return [*options, self.host, command]
+
+
+    def t1_probe_command(self) -> list[str]:
+        """Read-only check that the operator's T1 driver script still runs on the arm host.
+        The bracket keeps pgrep from matching its own command line."""
+        name = PurePosixPath(self.driver_script).name
+        pattern = f"[{name[0]}]{name[1:]}"
+        return self.ssh(f"pgrep -f {shlex.quote(pattern)} > /dev/null")
 
 
 @dataclass(frozen=True)

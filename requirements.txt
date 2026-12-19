@@ -1,0 +1,8 @@
+# Versions measured on the rehearsal machine (Python 3.12). Install in a virtual environment.
+# torch is pulled in by ultralytics; install the build that matches your GPU first if you use CUDA.
+numpy==1.26.4
+opencv-python==4.11.0.86
+ultralytics==8.4.0
+# optional: report plots and Chinese text in overlays
+# matplotlib==3.11.2
+# pillow==13.0.0

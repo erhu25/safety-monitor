@@ -1,0 +1,24 @@
+{
+  "schema": "stage18-stop-signal-config/1",
+  "ticket": "AIO-281",
+  "output_root": "runs/stage18-stop-signal",
+  "signal": {
+    "ttl_s": 1.0,
+    "future_tolerance_s": 0.2,
+    "heartbeat_s": 0.25,
+    "clear_frames_n": 5,
+    "risk_stop_threshold": 0.5,
+    "stop_on_unknown": true,
+    "effective_stop_on_timeout": true,
+    "max_file_bytes": 65536
+  },
+  "reader": {
+    "poll_interval_s": 0.005
+  },
+  "demo": {
+    "tick_s": 0.1,
+    "link_loss_s": 2.0,
+    "latency_samples": 200,
+    "latency_write_interval_s": 0.02
+  }
+}

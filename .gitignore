@@ -21,3 +21,5 @@ recordings/
 *.mov
 *.zip
 config.local.json
+runs/
+inputs/*.local

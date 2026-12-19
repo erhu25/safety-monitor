@@ -1,0 +1,324 @@
+<?xml version='1.0' encoding='utf-8'?>
+<robot name="tm20s">
+  <specified_color_arms value="false" />
+  <prefix_monochrome_command value="false" />
+  <material name="default">
+    <color rgba="0.695 0.743 0.790 1.0" />
+  </material>
+  <material name="red">
+    <color rgba="0.950 0.000 0.000 1.0" />
+  </material>
+  <material name="orange">
+    <color rgba="1.000 0.500 0.000 1.0" />
+  </material>
+  <material name="yellow">
+    <color rgba="1.000 1.000 0.000 1.0" />
+  </material>
+  <material name="green">
+    <color rgba="0.000 1.000 0.000 1.0" />
+  </material>
+  <material name="blue">
+    <color rgba="0.000 0.000 1.000 1.0" />
+  </material>
+  <material name="indigo">
+    <color rgba="0.300 0.300 0.600 1.0" />
+  </material>
+  <material name="violet">
+    <color rgba="0.600 0.000 1.000 1.0" />
+  </material>
+  <material name="black">
+    <color rgba="0.000 0.000 0.000 1.0" />
+  </material>
+  <material name="darkolive">
+    <color rgba="0.300 0.300 0.250 1.0" />
+  </material>
+  <material name="pebblegray">
+    <color rgba="0.706 0.690 0.631 1.0" />
+  </material>
+  <material name="grey">
+    <color rgba="0.750 0.750 0.750 1.0" />
+  </material>
+  <material name="whitegraphite">
+    <color rgba="0.773 0.780 0.769 1.0" />
+  </material>
+  <material name="graywhite">
+    <color rgba="0.839 0.835 0.792 1.0" />
+  </material>
+  <material name="purewhite">
+    <color rgba="0.941 0.929 0.882 1.0" />
+  </material>
+  <material name="white">
+    <color rgba="0.950 0.950 0.950 1.0" />
+  </material>
+  <material name="gold">
+    <color rgba="0.831 0.686 0.218 1.0" />
+  </material>
+  <material name="iron">
+    <color rgba="0.380 0.400 0.417 1.0" />
+  </material>
+  <material name="emeraldgreen">
+    <color rgba="0.040 0.455 0.251 1.0" />
+  </material>
+  <link name="base_link">
+    <visual>
+      <geometry>
+        <mesh filename="meshes/tm20s/visual/link0.dae" />
+      </geometry>
+      <material name="emeraldgreen" />
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/tm20s/collision/link0_c.stl" />
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="1.0" />
+      <origin rpy="0.000000 0.000000 0.000000" xyz="0.000000 0.000000 0.000000" />
+      <inertia ixx="0.00110833289" ixy="0.0" ixz="0.0" iyy="0.00110833289" iyz="0.0" izz="0.0018" />
+    </inertial>
+  </link>
+  <joint name="joint_1" type="revolute">
+    <parent link="base_link" />
+    <child link="link_1" />
+    <origin rpy="0.000000 -0.000000 0.000000" xyz="0.000000 0.000000 0.165200" />
+    <axis xyz="0 0 1" />
+    <limit effort="459" lower="-6.283185307179586" upper="6.283185307179586" velocity="2.2689280275926285" />
+    <dynamics damping="0.0" friction="0.0" />
+  </joint>
+  <link name="link_1">
+    <visual>
+      <geometry>
+        <mesh filename="meshes/tm20s/visual/link1.dae" />
+      </geometry>
+      <material name="emeraldgreen" />
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/tm20s/collision/link1_c.stl" />
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="8.2" />
+      <origin rpy="0.0 -1.5706567004547372 -0.047787114919604745" xyz="-1.0522457999999998e-06 -0.0054110119 -0.0024230909999999996" />
+      <inertia ixx="0.025963078" ixy="0.000000" ixz="0.000000" iyy="0.037671229" iyz="0.000000" izz="0.03885637" />
+    </inertial>
+  </link>
+  <joint name="joint_2" type="revolute">
+    <parent link="link_1" />
+    <child link="link_2" />
+    <origin rpy="-1.570796 -1.570796 0.000000" xyz="0.000000 0.000000 0.000000" />
+    <axis xyz="0 0 1" />
+    <limit effort="484" lower="-6.283185307179586" upper="6.283185307179586" velocity="1.6580627893946132" />
+    <dynamics damping="0.0" friction="0.0" />
+  </joint>
+  <link name="link_2">
+    <visual>
+      <geometry>
+        <mesh filename="meshes/tm20s/visual/link2.dae" />
+      </geometry>
+      <material name="emeraldgreen" />
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/tm20s/collision/link2_c.stl" />
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="15.017" />
+      <origin rpy="1.5708312333799364 0.0 -0.007133160652900825" xyz="0.23479942999999998 0.0 -0.18223057" />
+      <inertia ixx="0.056178979" ixy="0.000000" ixz="0.000000" iyy="1.2126103999999998" iyz="0.000000" izz="1.2312699999999999" />
+    </inertial>
+  </link>
+  <joint name="joint_3" type="revolute">
+    <parent link="link_2" />
+    <child link="link_3" />
+    <origin rpy="0.000000 -0.000000 0.000000" xyz="0.636100 0.000000 0.000000" />
+    <axis xyz="0 0 1" />
+    <limit effort="229" lower="-2.827433388230814" upper="2.827433388230814" velocity="2.181661564992912" />
+    <dynamics damping="0.0" friction="0.0" />
+  </joint>
+  <link name="link_3">
+    <visual>
+      <geometry>
+        <mesh filename="meshes/tm20s/visual/link3.dae" />
+      </geometry>
+      <material name="emeraldgreen" />
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/tm20s/collision/link3_c.stl" />
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="3.329" />
+      <origin rpy="1.5705170741145773 0.0 0.0011519173063162576" xyz="0.36867871999999996 1.9161889e-06 -0.05531677399999999" />
+      <inertia ixx="0.004694543099999999" ixy="0.000000" ixz="0.000000" iyy="0.13409854" iyz="0.000000" izz="0.13552591" />
+    </inertial>
+  </link>
+  <joint name="joint_4" type="revolute">
+    <parent link="link_3" />
+    <child link="link_4" />
+    <origin rpy="0.000000 -0.000000 1.570796" xyz="0.532400 0.000000 -0.181800" />
+    <axis xyz="0 0 1" />
+    <limit effort="70" lower="-6.283185307179586" upper="6.283185307179586" velocity="2.792526803190927" />
+    <dynamics damping="0.0" friction="0.0" />
+  </joint>
+  <link name="link_4">
+    <visual>
+      <geometry>
+        <mesh filename="meshes/tm20s/visual/link4.dae" />
+      </geometry>
+      <material name="emeraldgreen" />
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/tm20s/collision/link4_c.stl" />
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="1.77" />
+      <origin rpy="0.0 1.570394901066938 1.66205959338168" xyz="-3.6473102e-06 -0.0063812605 0.0070948936" />
+      <inertia ixx="0.0020460318" ixy="0.000000" ixz="0.000000" iyy="0.0031718293" iyz="0.000000" izz="0.0034789517999999995" />
+    </inertial>
+  </link>
+  <joint name="joint_5" type="revolute">
+    <parent link="link_4" />
+    <child link="link_5" />
+    <origin rpy="1.570796 -0.000000 0.000000" xyz="0.000000 -0.131500 0.000000" />
+    <axis xyz="0 0 1" />
+    <limit effort="54" lower="-6.283185307179586" upper="6.283185307179586" velocity="3.3161255787892263" />
+    <dynamics damping="0.0" friction="0.0" />
+  </joint>
+  <link name="link_5">
+    <visual>
+      <geometry>
+        <mesh filename="meshes/tm20s/visual/link5.dae" />
+      </geometry>
+      <material name="emeraldgreen" />
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/tm20s/collision/link5_c.stl" />
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="1.77" />
+      <origin rpy="0.0 1.570394901066938 1.4795330602081131" xyz="-3.6473102e-06 -0.0063812605 0.0070948936" />
+      <inertia ixx="0.0020460318" ixy="0.000000" ixz="0.000000" iyy="0.0031718293" iyz="0.000000" izz="0.0034789517999999995" />
+    </inertial>
+  </link>
+  <joint name="joint_6" type="revolute">
+    <parent link="link_5" />
+    <child link="link_6" />
+    <origin rpy="1.570796 -0.000000 0.000000" xyz="0.000000 -0.134950 0.000000" />
+    <axis xyz="0 0 1" />
+    <limit effort="34" lower="-6.283185307179586" upper="6.283185307179586" velocity="3.9269908169872414" />
+    <dynamics damping="0.0" friction="0.0" />
+  </joint>
+  <link name="link_6">
+    <visual>
+      <geometry>
+        <mesh filename="meshes/tm20s/visual/link6.dae" />
+      </geometry>
+      <material name="emeraldgreen" />
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/tm20s/collision/link6_c.stl" />
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="0.72" />
+      <origin rpy="-2.4794845485532244 1.5643560618550376 -1.797863662479359" xyz="9.231715799999999e-07 0.038848123 -0.019356271" />
+      <inertia ixx="0.00070344734" ixy="0.000000" ixz="0.000000" iyy="0.0017110225" iyz="0.000000" izz="0.0018544783" />
+    </inertial>
+  </link>
+  <link name="ft_frame" />
+  <joint name="link_6-ft_frame" type="fixed">
+    <parent link="link_6" />
+    <child link="ft_frame" />
+    <origin rpy="0.000000 0.000000 0.000000" xyz="0.000000 0.000000 0.000000" />
+  </joint>
+  <gazebo reference="base_link">
+    <visual>
+      <material>
+        <ambient>0.941 0.929 0.882 1</ambient>
+        <diffuse>0.941 0.929 0.882 1</diffuse>
+        <specular>0.941 0.929 0.882 1</specular>
+      </material>
+    </visual>
+  </gazebo>
+  <gazebo reference="link_1">
+    <visual>
+      <material>
+        <ambient>0.400 0.400 0.400 1</ambient>
+        <diffuse>0.400 0.400 0.400 1</diffuse>
+        <specular>0.400 0.400 0.400 1</specular>
+      </material>
+    </visual>
+  </gazebo>
+  <gazebo reference="link_2">
+    <visual>
+      <material>
+        <ambient>0.400 0.400 0.400 1</ambient>
+        <diffuse>0.400 0.400 0.400 1</diffuse>
+        <specular>0.400 0.400 0.400 1</specular>
+      </material>
+    </visual>
+  </gazebo>
+  <gazebo reference="link_3">
+    <visual>
+      <material>
+        <ambient>0.400 0.400 0.400 1</ambient>
+        <diffuse>0.400 0.400 0.400 1</diffuse>
+        <specular>0.400 0.400 0.400 1</specular>
+      </material>
+    </visual>
+  </gazebo>
+  <gazebo reference="link_4">
+    <visual>
+      <material>
+        <ambient>0.400 0.400 0.400 1</ambient>
+        <diffuse>0.400 0.400 0.400 1</diffuse>
+        <specular>0.400 0.400 0.400 1</specular>
+      </material>
+    </visual>
+  </gazebo>
+  <gazebo reference="link_5">
+    <visual>
+      <material>
+        <ambient>0.400 0.400 0.400 1</ambient>
+        <diffuse>0.400 0.400 0.400 1</diffuse>
+        <specular>0.400 0.400 0.400 1</specular>
+      </material>
+    </visual>
+  </gazebo>
+  <gazebo reference="link_6">
+    <visual>
+      <material>
+        <ambient>0.941 0.929 0.882 1</ambient>
+        <diffuse>0.941 0.929 0.882 1</diffuse>
+        <specular>0.941 0.929 0.882 1</specular>
+      </material>
+    </visual>
+  </gazebo>
+  <link name="base" />
+  <joint name="base_link-base" type="fixed">
+    <parent link="base_link" />
+    <child link="base" />
+    <origin rpy="0.000000 0.000000 0.000000" xyz="0.000000 0.000000 0.000000" />
+  </joint>
+  <link name="flange" />
+  <joint name="joint_6-flange" type="fixed">
+    <parent link="link_6" />
+    <child link="flange" />
+    <origin rpy="0.000000 0.000000 0.000000" xyz="0.000000 0.000000 0.000000" />
+  </joint>
+  <link name="tool0" />
+  <joint name="flange-tool0" type="fixed">
+    <parent link="flange" />
+    <child link="tool0" />
+    <origin rpy="0.000000 0.000000 0.000000" xyz="0.000000 0.000000 0.000000" />
+    <dynamics damping="0.0" friction="0.0" />
+  </joint>
+</robot>

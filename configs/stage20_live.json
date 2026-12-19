@@ -1,0 +1,163 @@
+{
+  "schema": "stage20-live-config/1",
+  "ticket": "AIO-289",
+  "base_config": "configs/stage20_sync_3d.json",
+  "base_config_note": "cameras.*.video, model, association, observation, filter, stage 18 / 19 settings and the output root are taken from the file workflow config, unchanged. cameras.*.camera_info of that file belongs to the 1211 FILE workflow only: the live workflow (check-live / record / rehearse / evaluate) never reads it (AIO-293)",
+  "blob_root": "runs/recordings",
+  "blob_root_note": "the large <camera>.mjpeg files go to <blob_root>/<run>/ (data/ is not in git); everything else of a run goes to the output root",
+  "phones": {
+    "max_fps": 15,
+    "max_fps_note": "Owner decision on AIO-289 (2026-12-12): live streams at 15 fps. Frames above this rate are dropped at the receiver.",
+    "cameras": {
+      "left": {
+        "url": "http://phone-left.example:8080/video",
+        "model": "Lenovo"
+      },
+      "right": {
+        "url": "http://phone-right.example:8080/video",
+        "model": "POCOX8",
+        "rotation_deg": 180
+      }
+    },
+    "url_note": "FILL IN: the phone's MJPEG address, for IP Webcam http://<phone address>:8080/video. No user name / password in the address. Leave one camera null to record a single phone.",
+    "intrinsics_dir": "configs/phone_intrinsics",
+    "intrinsics_note": "AIO-293: the intrinsics of each phone come from the website file <Model>-*.json in this folder; the model of each camera is chosen in the UI (phones.cameras.<left|right>.model). null = not chosen = the live steps refuse. No default, no fallback to older values. Extrinsics (T_base_phone) are separate and not implied by the model."
+  },
+  "arm": {
+    "ssh": "arm-user@arm-host.example",
+    "ssh_note": "FILL IN: <user>@<arm PC address>. ssh asks for the password in the terminal during record; it is never stored. null = phones only, the danger zone then uses the ASSUMED stage 18 pose.",
+    "topic": "/joint_states",
+    "ros_domain_id": 42,
+    "remote_setup": ". /opt/ros/humble/setup.bash",
+    "ssh_options": [],
+    "ssh_options_note": "AIO-370: the joint listener uses the shared connection the operator opened (ssh -M -S /tmp/jacob.sock -fN <arm PC>), so no password is asked again; when that connection is not open ssh connects by itself and asks as before.",
+    "first_joint_timeout_s": 20,
+    "first_joint_timeout_note": "AIO-311: record gives up when no joint_state has arrived after this many seconds (0 = wait forever) and explains why; the arm PC reports its ROS environment / topics (read-only) at 40% of this time",
+    "joint_name_map": null,
+    "status": "MEASURED by the Owner on the arm PC (AIO-289, 2026-12-12): ROS 2 Humble, ROS_DOMAIN_ID 42, topic /joint_states (sensor_msgs/msg/JointState) at 66.666 Hz from /tm_driver_node, publisher QoS RELIABLE + VOLATILE. The listener subscribes with the sensor-data profile (BEST_EFFORT + VOLATILE), which matches a RELIABLE publisher. STILL ASSUMED: ROS 2 is installed at /opt/ros/humble on the arm PC, the ssh login sees the same DDS settings as the Owner's terminal (RMW_IMPLEMENTATION, ROS_LOCALHOST_ONLY are not set by this tool), and the joint names equal the URDF (joint_1 ... joint_6). joint_name_map = {\"name in the message\": \"name in the URDF\"} when they differ; remote_setup = the shell line run on the arm PC before the listener starts."
+  },
+  "time": {
+    "pair_tolerance_s": 0.04,
+    "pair_tolerance_note": "two frames of the two phones are one moment when their receive times differ by no more than this (15 fps: nearest frames are at most 33 ms apart)",
+    "arm_window_before_s": 0.3,
+    "arm_window_after_s": 0.05,
+    "arm_window_note": "ASSUMPTION, not measured: a frame is received up to 0.3 s after it was captured. Every person point is scored against all arm poses from 0.3 s before to 0.05 s after its receive time, and the smallest distance is kept.",
+    "max_joint_gap_s": 0.5,
+    "max_joint_gap_note": "a point is not scored (arm_pose_unavailable) when the joint log has a hole longer than this inside the window",
+    "arm_resample_hz": 100,
+    "arm_resample_note": "upper limit on the joint samples used per second; 100 keeps every sample of the measured 66.666 Hz stream (50 would keep only every second one)"
+  },
+  "detection_interval_s": 0.2,
+  "detection_interval_note": "same 0.2 s grid as the file workflow (every third frame at 15 fps); 0 = every recorded frame",
+  "detection_device": null,
+  "rehearsal": {
+    "start_s": 590.0,
+    "duration_s": 60.0,
+    "fps": 15,
+    "phase": {
+      "left": 0.0,
+      "right": 0.4
+    },
+    "delay_s": {
+      "left": 0.0,
+      "right": 0.0
+    },
+    "arm_rate_hz": 66.666,
+    "arm_clock_offset_s": 5.0,
+    "note": "rehearse only: 1211 videos from this media time, replayed at this rate (the Right phone 0.4 frame later), and a simulated arm whose clock is 5 s ahead",
+    "round_trip": {
+      "duration_s": 126.0,
+      "amplitude_rad": 0.8,
+      "period_s": 12.0,
+      "present_media_s": 857.0,
+      "absent_media_s": 740.0,
+      "windows_s": [
+        [
+          10.0,
+          20.0
+        ],
+        [
+          42.0,
+          52.0
+        ]
+      ],
+      "person_hip_base_m": [
+        0.722,
+        -0.484,
+        0.072
+      ],
+      "person_hip_source": "tracks_full.csv of evidence/stage20-sync-3d/AIO-289-20261212T080917Z-eval, person right#268, hip, common_time 857.0071 s (two-view, filtered position in base_link); historical extrinsics, not verified to 5 cm",
+      "note": "AIO-309 rt-roundtrip only. SYNTHETIC person: the replay shows the 1211 frame at present_media_s (a person stands there) during windows_s (seconds after the stream start) and the frame at absent_media_s (nobody in view) otherwise. The arm is a simulation: joint_1 = q0 + amplitude_rad * sin(2 pi phase / period_s), the phase stops while the mock stop is asserted. All values are decisions of this stage, none is measured on a site.",
+      "reach_offsets_rad": {
+        "joint_1": 0.8,
+        "joint_2": -0.8,
+        "joint_3": -0.6
+      },
+      "reach_note": "reach_offsets_rad: found by evidence/stage20-sync-3d/AIO-309/pick_reach.py (grid over joint_1..3): the pose q0 + offsets puts the person's hip point inside a link box (distance 0). The arm goes q0 -> q0 + offsets -> q0 once per period_s by run phase. joint_1..joint_6 names are an assumption."
+    }
+  },
+  "realtime": {
+    "source_stale_s": 1.0,
+    "pair_tolerance_s": 0.04,
+    "pair_wait_s": 0.15,
+    "max_backlog_frames": 4,
+    "stop_buffer_m": 0.1,
+    "confirm": {
+      "enabled": true,
+      "buffer_m": 0.3,
+      "frames": 3,
+      "window_frames": 5,
+      "sigma_shift": false,
+      "hold_s": 1.0,
+      "note": "AIO-370, Owner decision 2026-12-16T09:05Z: forced stop at 0.10 m (stop_buffer_m, was 0.2), 0.3 m is a buffer zone, and the driver is closed only after a person was detected near REPEATEDLY (single jumps are not acted on). Engages at once: a body point whose ESTIMATED position is inside stop_buffer_m of the current arm pose, a person lost while inside, a source fault (phone stale / disconnected / slow, arm pose unavailable). Needs `frames` of the newest `window_frames` processed frames (about 4 frames/s measured on aio370-rt7, so 3 frames is roughly 0.5-0.7 s): a point inside buffer_m (also with the conservative sigma shift; a point that is inside stop_buffer_m only with that shift counts here, not as a forced stop), predicted_overlap (now against the 0.10 m distance), a person seen without a reliable 3-D position / not scored / without a prediction. frames 3 of 5 is a-priori (God's choice, not measured). sigma_shift false (God's reading of the Owner's 'stop only when closer', NOT an explicit Owner choice): 0.10 / 0.3 m are compared with the ESTIMATED position; true adds the position uncertainty again (before this change it was always added: on aio370-rt7 that made a person estimated 0.5-0.9 m away count as inside). With false a wrong estimate is not covered: a single-phone estimate can be off by decimetres. Only the ENGAGE side: once Human,true is out nothing changes, the release still needs release_clear_frames fully clear frames. enabled=false or key absent with stop_buffer_m 0.2 = the behaviour before this change. Not a safety function. AIO-370, Owner 2026-12-16T14:12Z (buffer time for both the one- and two-phone path): hold_s 1.0 = a person-derived trigger, ALSO a point inside stop_buffer_m, engages only after the non-clear episode has lasted hold_s (an episode ends after 2 clear frames in a row); source faults still engage at once. 1.0 s is God's a-priori value, the Owner gave no number; 0 = the behaviour before."
+    },
+    "single_view_lenient": {
+      "enabled": true,
+      "note": "AIO-370, Owner 2026-12-16T14:12Z: the one-phone distance is too unreliable (run 1216-final-2-s220642: all 8 driver stops came from one-phone data, 137 predicted_overlap decisions with the person estimated 0.88-1.21 m away because the one-phone position uncertainty of about 1.3 m was added, 221 decisions person_without_reliable_3d_position). enabled = a person only ONE phone locates counts only when the ESTIMATED position is inside stop_buffer_m (0.10 m): no 0.3 m buffer zone, no uncertainty shift, no predictive check; a detection one phone sees with no position at all is recorded (decision field single_view) and does not count, so a person seen by one phone only can be right next to the arm without a stop. Two-phone persons are unchanged. false / absent = the behaviour before."
+    },
+    "release_clear_frames": 3,
+    "lost_inside_hold_s": 5.0,
+    "stop_on_unknown": true,
+    "driver_absent_hold": {
+      "enabled": false,
+      "max_gap_s": 2.0,
+      "rejoin_grace_s": 20.0,
+      "note": "safety-monitor: T1 (driver) stays running and is never closed by this program, so the driver-absent hold is off."
+    },
+    "predictive": {
+      "enabled": true,
+      "horizon_s": 0.5,
+      "max_step_s": 0.05,
+      "diff_max_dt_s": 0.25,
+      "note": "AIO-357: ESTIMATED short-horizon overlap (mock stop only). horizon_s: arm joints are extrapolated with the reported joint velocity (rad/s, else the explicit finite difference of the two newest samples when they are at most diff_max_dt_s apart) and the person with its Kalman prediction, compared at the same instants every max_step_s. a-priori initial values, not measured; source life stays source_stale_s (the horizon does not extend it). No usable prediction = unknown, never clear. Not a continuous-time safety proof."
+    },
+    "warning": {
+      "enabled": false,
+      "max_age_s": 1.0,
+      "note": "AIO-358: warning release gate (FIXTURE only). The real warning source is UNKNOWN. enabled=true: a mock stop is released only while a fresh fixture record says the person is gone, on top of release_clear_frames clear frames (unchanged, 3); no source / person present / stale / unparseable / time backwards = stays stopped. A warning never lowers a danger. Default false = AIO-308 behaviour (no warning input exists yet); --warning-fixture PATH turns it on for that run. max_age_s 1.0 = source_stale_s, a prototype assumption."
+    },
+    "note": "AIO-308 realtime decision rules. ALL values are a-priori decisions of this stage, none measured on the site. source_stale_s: a phone / the arm without a new sample for this long is stale = unknown (never safe). pair_tolerance_s / pair_wait_s: receive times this close are one moment; a frame waits at most pair_wait_s for the other phone. max_backlog_frames: per-camera frames waiting; the oldest are dropped and counted. stop_buffer_m: danger = inside this stage 18 buffer of the CURRENT arm pose (also with the conservative sigma shift); no future trajectory is created. release_clear_frames: consecutive processed frames that are all clear before the mock stop is released. lost_inside_hold_s: a person last seen inside the buffer stays a danger this long after it is no longer detected; 5.0 s is the Owner's retention wish reused as a hold time, NOT proven as a source, and it is NOT arm_clock_offset_s. stop_on_unknown: true = the mock stop is also asserted on unknown (fail-safe). The stop is a mock event in stop_events.jsonl only.",
+    "single_view_floor": {
+      "enabled": true,
+      "plane_file": "configs/floor_plane.json",
+      "plane_sha256": "84a7199910ca1841cb63a7ef7a76c32b3cb67b746e6304eb99903601b725e4ec",
+      "max_plane_age_h": 168.0,
+      "clear_distance_m": 1.0,
+      "body_radius_m": 0.0,
+      "body_height_m": 2.0,
+      "height_step_m": 0.1,
+      "ankle_height_m": [
+        0.0,
+        0.15
+      ],
+      "floor_z_tolerance_m": 0.05,
+      "pixel_sigma_px": 8.0,
+      "min_ankle_confidence": 0.5,
+      "min_ankles": 2,
+      "max_feet_separation_m": 1.0,
+      "min_grazing_deg": 10.0,
+      "max_range_m": 8.0,
+      "note": "AIO-370 (Owner 2026-12-15: floor method, 1.0 m candidate threshold). A person ONE phone sees without a reliable 3-D position is `unknown` (= a person is present) unless both ankles are seen and the CONSERVATIVE distance to the arm is > clear_distance_m: ankle rays on the floor plane of that camera, a vertical cylinder of body_radius_m around each foot up to body_height_m, minus the spread from ankle_height_m / floor_z_tolerance_m / pixel_sigma_px. It only ever removes that one unknown; it never makes a danger, never gives a position to the tracker, and the two-phone path, stop_buffer_m, the 5 cm target and the predictive rule are untouched. plane_file: floor in base_link from the tile seams of run aio370-rt7 (tools/aio370_floor_from_tiles.py; left camera only, the right camera has no accepted plane so a person only the right phone sees stays unknown). ALL values a-priori, none measured against a tape: clear_distance_m 1.0 is the Owner's candidate; body_radius_m 0.0 is the Owner decision of 2026-12-16 (the 1.0 m threshold itself covers the body reach, so that the person seated at the table next to the arm in run aio370-rt7 is released; it was 0.8 = trunk / stretched hand around the own ankle; with 0.0 a seated person reaching 0.8 m towards the arm can be about 0.3 m from it and still be released) and ankle_height_m is an assumption; max_plane_age_h 168 assumes the arm table is not moved within a week. Not covered: both feet lifted more than ankle_height_m[1]. enabled=false or key absent = AIO-308 behaviour."
+    }
+  }
+}
