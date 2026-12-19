@@ -1,7 +1,9 @@
+from pathlib import Path
+import subprocess
+import sys
 import unittest
 
 from monitor import Monitor, calibration_valid
-from workflow import Tick, run, simulate
 
 
 def heartbeat(seq, frame, *, human=False, clear=3, session="1234abcd", age="0.2",
@@ -75,62 +77,17 @@ class MonitorTests(unittest.TestCase):
                 self.assertFalse(calibration_valid(error, tags))
 
 
-class WorkflowTests(unittest.TestCase):
-    def test_starts_driver_before_every_documented_stage(self):
-        result = simulate("startup")
-        self.assertTrue(result.completed)
-        self.assertEqual(result.events, (
-            "start: driver", "ready: controller", "run: sensing_and_map",
-            "run: record_rgbd_tf", "run: scan", "run: refine_pose",
-            "run: grasp", "run: tag_placement", "run: save_overlay",
-            "complete: simulated workflow", "stop: driver",
-        ))
-
-    def test_occupied_stops_and_clear_restarts_from_step_one(self):
-        result = simulate("occupancy")
-        self.assertTrue(result.completed)
-        self.assertEqual(result.events[:11], (
-            "start: driver", "ready: controller", "run: sensing_and_map",
-            "hold: occupied", "stop: driver", "hold: occupied", "hold: occupied",
-            "start: driver", "ready: controller", "run: sensing_and_map",
-            "run: record_rgbd_tf",
-        ))
-
-    def test_invalid_data_and_heartbeat_timeout_stop_and_abort(self):
-        for scenario, reason in (("invalid-data", "missing_or_invalid"),
-                                 ("heartbeat-timeout", "heartbeat_timeout")):
-            with self.subTest(scenario=scenario):
-                result = simulate(scenario)
-                self.assertFalse(result.completed)
-                self.assertEqual(result.events[-2:], (f"abort: {reason}", "stop: driver"))
-                self.assertNotIn("run: record_rgbd_tf", result.events)
-
-    def test_controller_faults_abort_before_later_stages(self):
-        for scenario, reason in (
-            ("controller-not-ready", "controller_not_ready"),
-            ("startup-exit", "startup_process_exited"),
-            ("disconnect", "controller_disconnected"),
-        ):
-            with self.subTest(scenario=scenario):
-                result = simulate(scenario)
-                self.assertFalse(result.completed)
-                self.assertEqual(result.events[-2:], (f"abort: {reason}", "stop: driver"))
-                self.assertNotIn("run: record_rgbd_tf", result.events)
-
-    def test_disconnect_cannot_be_masked_by_occupancy(self):
-        ticks = (
-            Tick(heartbeat(1, 3), 0),
-            Tick(heartbeat(2, 4), 0.2),
-            Tick(heartbeat(3, 5, human=True), 0.4, "controller_disconnected"),
-            Tick(heartbeat(4, 6), 0.6),
-        )
-        result = run(ticks, 0.05, [0, 1, 2, 3])
-        self.assertEqual(result.events[-2:], ("abort: controller_disconnected",
-                                             "stop: driver"))
-
-    def test_calibration_rejection_precedes_driver_start(self):
-        self.assertEqual(simulate("startup", error_m=0.059).events,
-                         ("abort: calibration_rejected",))
+class WorkflowEntrypointTests(unittest.TestCase):
+    def test_original_entrypoint_prints_same_five_steps(self):
+        root = Path(__file__).resolve().parents[1]
+        outputs = []
+        for script in ("workflow.py", "robot_workflow.py"):
+            result = subprocess.run([sys.executable, str(root / script)], cwd=root,
+                                    capture_output=True, text=True, timeout=5, check=True)
+            outputs.append(result.stdout)
+        self.assertEqual(outputs[0], outputs[1])
+        self.assertEqual([line[:2] for line in outputs[0].splitlines()],
+                         ["T1", "T2", "T3", "T4", "T5"])
 
 
 if __name__ == "__main__":

@@ -20,3 +20,4 @@ recordings/
 *.mp4
 *.mov
 *.zip
+config.local.json
