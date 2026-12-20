@@ -206,6 +206,10 @@ class Workflow:
 
     def close(self) -> None:
         self.stop_steps(*reversed(self.active))
+        if not self.completed:
+            for step, state in self.step_state.items():
+                if state == "running":
+                    self.step_state[step] = "paused"
 
     def consume(self, step: str, active: ActiveStep, line: str) -> None:
         logging.info("[%s] %s", step, line)
@@ -326,9 +330,6 @@ class Workflow:
         self.stopped_by_user = True
         t5_started = "T5" in self.active and self.active["T5"].process.may_have_started
         self.close()
-        for step, state in self.step_state.items():
-            if state == "running":
-                self.step_state[step] = "paused"
         if t5_started:
             logging.warning("T5 已由使用者停止，夾爪可能仍夾著工件。請現場確認手臂停穩與夾爪狀態。")
 
@@ -423,8 +424,7 @@ def main() -> int:
             if args.config.resolve() == Path(__file__).with_name("config.example.json").resolve():
                 raise WorkflowError("--execute 須提供現場設定檔")
             logging.info("目前步驟 T1 %s", specs["T1"].name)
-            command = specs["T1"].shell(config.domain_id, specs["T1"].args)
-            code = subprocess.call(config.ssh(command, terminal=True))
+            code = subprocess.call(config.driver_command())
             logging.error("T1 已結束（exit %d）。請確認遙控器設定與控制器狀態。", code)
             return 1
         for step in (("T1",) if args.driver_only else specs):

@@ -67,33 +67,46 @@ class FakeSSHFlowTests(unittest.TestCase):
                           f"steps={[row['step'] for row in steps()]}")
 
             with patch.dict(os.environ, env), patch.object(session_module, "POLL_S", 0.01):
-                session.start(t1_ready=True, gripper_empty=True)
-                # a person walks in during the first scan, then again during the first pick
-                until(lambda: [r["step"] for r in steps()].count("T4") == 1, "first T4")
-                state["occupied"] = True
-                until(lambda: session.workflow.step_state["T4"] == "paused", "T4 paused")
-                state["occupied"] = False
-                until(lambda: [r["step"] for r in steps()].count("T5") == 1, "first T5")
-                pipelines = root / "tm20s_ws/scan_data/pipe_pick_place_pipeline"
-                until(lambda: pipelines.is_dir() and any(pipelines.iterdir()), "T5 running")
-                state["occupied"] = True
-                until(lambda: session.workflow.awaiting_empty_gripper, "gripper wait")
-                state["occupied"] = False
-                time.sleep(1.0)
-                self.assertEqual([r["step"] for r in steps()].count("T5"), 1)
-                session.confirm_gripper()
-                session.join(60)
+                session.start_driver()
+                try:
+                    until(lambda: session.view()["t1"]["can_start_flow"], "T1 running")
+                    session.start(t1_ready=True, gripper_empty=True)
+                    # A person walks in during the first scan, then again during the first pick.
+                    until(lambda: [r["step"] for r in steps()].count("T4") == 1, "first T4")
+                    state["occupied"] = True
+                    until(lambda: session.workflow.step_state["T4"] == "paused", "T4 paused")
+                    self.assertEqual(session.view()["t1"]["state"], "running")
+                    state["occupied"] = False
+                    until(lambda: [r["step"] for r in steps()].count("T5") == 1, "first T5")
+                    pipelines = root / "tm20s_ws/scan_data/pipe_pick_place_pipeline"
+                    until(lambda: pipelines.is_dir() and any(pipelines.iterdir()), "T5 running")
+                    state["occupied"] = True
+                    until(lambda: session.workflow.awaiting_empty_gripper, "gripper wait")
+                    state["occupied"] = False
+                    time.sleep(1.0)
+                    self.assertEqual([r["step"] for r in steps()].count("T5"), 1)
+                    session.confirm_gripper()
+                    session.join(60)
+                    self.assertEqual(session.view()["t1"]["state"], "running")
+                finally:
+                    session.stop()
+                    session.join(15)
+                    if session.view()["t1"]["active"]:
+                        session.stop_driver(confirmed=True)
+                        until(lambda: session.view()["t1"]["state"] == "ended", "T1 stopped")
             self.assertEqual(session.state, "completed", session.alert)
 
             rows = steps()
             names = [row["step"] for row in rows]
-            self.assertEqual(names.count("T1"), 0, "T1 is the operator's terminal, never started here")
+            self.assertEqual(names.count("T1"), 1, "interruptions never restart T1")
+            self.assertTrue(rows[0]["terminal"])
             self.assertEqual((names.count("T2"), names.count("T3"), names.count("T4"),
                               names.count("T5")), (1, 2, 2, 2))
             ros = (f"cd {root}/tm20s_ws && source /opt/ros/humble/setup.bash && "
                    f"source {root}/tm_ws/a.bash && source {root}/tm20s_ws/b.bash && "
                    f"{ENV} && PYTHONNOUSERSITE=1 ")
             by_step = {name: [r["command"] for r in rows if r["step"] == name] for name in set(names)}
+            self.assertEqual(by_step["T1"], [f"{ENV} && PYTHONNOUSERSITE=1 {root}/sensor_bringup/start_robot.sh"])
             self.assertEqual(by_step["T2"], [ros + "ros2 launch collab_mapping_ros "
                                              "live_mapping.launch.py start_rviz:=true"])
             anchors = []

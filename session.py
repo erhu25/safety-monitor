@@ -18,6 +18,7 @@ import threading
 import time
 from typing import Callable
 
+from driver import Driver, EXIT_WARNING
 from monitor import parse
 from robot_commands import Config, steps
 from robot_workflow import (
@@ -26,7 +27,6 @@ from robot_workflow import (
 
 ROOT = Path(__file__).resolve().parent
 READY_TIMEOUT_S = 180.0
-T1_PROBE_PERIOD_S = 5.0
 FINISHED = {"completed", "stopped", "refused", "fault"}
 
 
@@ -126,7 +126,7 @@ class Session:
                  python: str = sys.executable, duration_s: float | None = None,
                  reuse_calibration: Path | None = None, scenario: bool = False,
                  detector_factory=None, starter=None, status_reader=read_status,
-                 t1_probe=None, clock=time.monotonic) -> None:
+                 driver: Driver | None = None, clock=time.monotonic) -> None:
         if mode not in ("live", "rehearse"):
             raise ValueError("mode 必須是 live 或 rehearse")
         self.config, self.mode, self.run_root = config, mode, run_root
@@ -135,7 +135,7 @@ class Session:
         self.detector_factory = detector_factory or self._spawn_detection
         self.starter = starter or ssh_starter(config)
         self.status_reader, self.clock = status_reader, clock
-        self.t1_probe = t1_probe or self._ssh_t1_probe
+        self.driver = driver or Driver(run_root / f"t1-{mode}", config)
         self.state = "idle"
         self.run_name: str | None = None
         self.alert: dict | None = None
@@ -149,18 +149,35 @@ class Session:
         self.thread: threading.Thread | None = None
         self.lock = threading.Lock()
         self.status_file: Path | None = None
-        self.t1_state = "unknown"
-        self._t1_checked = 0.0
-        self._t1_busy = False
+        self.closing = False
 
     # ------------------------------------------------------------------ control
+    def _flow_active(self) -> bool:
+        return self.thread is not None and self.thread.is_alive()
+
+    def start_driver(self) -> None:
+        with self.lock:
+            if self.closing or self._flow_active():
+                raise WorkflowError("請等 T2–T5 結束後再啟動 T1")
+            self.driver.start()
+
+    def stop_driver(self, *, confirmed: bool) -> None:
+        with self.lock:
+            if not confirmed:
+                raise WorkflowError("請確認要關閉 T1")
+            if self.closing or self._flow_active():
+                raise WorkflowError("請等 T2–T5 結束後再關閉 T1")
+            self.driver.stop()
+
     def start(self, *, t1_ready: bool, gripper_empty: bool) -> None:
         with self.lock:
-            if self.state not in ("idle",) + tuple(FINISHED):
+            if self.closing or self._flow_active():
                 raise WorkflowError("流程已在執行")
             if not (t1_ready and gripper_empty):
-                raise WorkflowError("請先確認 T1 已就緒、手臂停穩，且夾爪為空")
-            stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+                raise WorkflowError("請先確認手臂停穩且夾爪為空")
+            if not self.driver.view()["can_start_flow"]:
+                raise WorkflowError("請先啟動 T1，等候 T1 運行中")
+            stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
             self.run_name = f"sm-{stamp}"
             folder = self.run_root / self.run_name
             folder.mkdir(parents=True, exist_ok=False)
@@ -170,7 +187,6 @@ class Session:
             self.detector_exit = None
             self.stop_requested.clear()
             self.gripper_confirmed.clear()
-            self.t1_state, self._t1_checked = "unknown", 0.0
             self.state = "starting"
             self.thread = threading.Thread(target=self._run, daemon=True)
             self.thread.start()
@@ -192,6 +208,11 @@ class Session:
         if self.thread is not None:
             self.thread.join(timeout)
 
+    def shutdown(self) -> None:
+        with self.lock:
+            self.closing = True
+            self.stop()
+
     # ------------------------------------------------------------------ internals
     def _spawn_detection(self, run: str, warring_dir: Path) -> DetectionProcess:
         argv = detection_argv(self.mode, run, warring_dir, self.live_config, python=self.python,
@@ -199,28 +220,6 @@ class Session:
                               scenario=self.scenario)
         self.events.add("啟動即時偵測：" + " ".join(argv[2:]), kind="detect")
         return DetectionProcess(argv, ROOT, self.events.add)
-
-    def _ssh_t1_probe(self) -> str:
-        """running / down / unknown. Exit 0 = the driver script is running, 1 = it is not."""
-        try:
-            code = subprocess.run(self.config.t1_probe_command(), stdin=subprocess.DEVNULL,
-                                  capture_output=True, timeout=10).returncode
-        except (OSError, subprocess.SubprocessError):
-            return "unknown"
-        return {0: "running", 1: "down"}.get(code, "unknown")
-
-    def _poll_t1(self, now: float) -> None:
-        if not self.config.t1_probe or self._t1_busy or now - self._t1_checked < T1_PROBE_PERIOD_S:
-            return
-        self._t1_checked, self._t1_busy = now, True
-
-        def probe() -> None:
-            try:
-                self.t1_state = self.t1_probe()
-            finally:
-                self._t1_busy = False
-
-        threading.Thread(target=probe, daemon=True).start()
 
     def _fail(self, state: str, kind: str, text: str) -> None:
         self.alert = {"kind": kind, "text": text}
@@ -233,6 +232,9 @@ class Session:
         deadline = self.clock() + READY_TIMEOUT_S
         while self.clock() < deadline:
             if self.stop_requested.is_set():
+                return False
+            if not self.driver.view()["can_start_flow"]:
+                self._fail("fault", "t1_exit", EXIT_WARNING)
                 return False
             code = self.detector.poll()
             if code is not None:
@@ -295,14 +297,12 @@ class Session:
                 self._fail("fault", "detector_exit",
                            f"偵測程序意外退出（exit {code}），視為有人，已停止目前步驟。不會自動重試。")
                 return
-            now = self.clock()
-            self._poll_t1(now)
-            if self.t1_state == "down":
+            if not self.driver.view()["can_start_flow"]:
+                self.workflow.fault = EXIT_WARNING
                 self._close_after_fault()
-                self._fail("fault", "t1_exit",
-                           "T1 Driver／感測器非預期退出。請確認遙控器設定與控制器狀態，"
-                           "處理後重新啟動。不會自動重試。")
+                self._fail("fault", "t1_exit", EXIT_WARNING)
                 return
+            now = self.clock()
             if self.workflow.awaiting_empty_gripper and self.gripper_confirmed.is_set():
                 self.gripper_confirmed.clear()
                 self.workflow.confirm_empty_gripper()
@@ -358,8 +358,8 @@ class Session:
         return {
             "state": self.state, "mode": self.mode, "run": self.run_name, "alert": self.alert,
             "person": person, "monitor_reason": monitor_reason,
-            "t1": {"name": spec["T1"].name, "state": self.t1_state,
-                   "probe": self.config.t1_probe},
+            "t1": {"name": spec["T1"].name, **self.driver.view()},
+            "flow_active": self._flow_active(),
             "steps": [{"id": step, "name": spec[step].name, "state": states.get(step, "pending"),
                        "current": current == step or
                        (current == "T3" and step == "T4" and states.get("T4") == "running")}

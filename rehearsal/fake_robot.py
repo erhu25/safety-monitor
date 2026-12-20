@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 import os
 from pathlib import Path
 import shlex
+import select
 import signal
 import sys
 import time
@@ -34,7 +35,7 @@ def maybe_crash() -> None:
     if marker.exists():
         marker.unlink()
         print(f"[ERROR] {step} simulated controller error", flush=True)
-        os._exit(1)
+        sys.exit(1)
 
 
 def progress(label: str, seconds: float) -> None:
@@ -45,7 +46,21 @@ def progress(label: str, seconds: float) -> None:
         maybe_crash()
 
 
-if step == "T2":
+if step == "T1":
+    ready = ROOT / "t1_ready"
+    ready.touch()
+    try:
+        print("[INFO] T1 simulated driver running", flush=True)
+        while True:
+            maybe_crash()
+            readable, _, _ = select.select([sys.stdin], [], [], 0.2)
+            if readable:
+                data = os.read(sys.stdin.fileno(), 4096)
+                if not data or b"\x03" in data:
+                    sys.exit(130)
+    finally:
+        ready.unlink(missing_ok=True)
+elif step == "T2":
     print("[INFO] [launch]: process started with pid [4242]", flush=True)
     while True:
         maybe_crash()

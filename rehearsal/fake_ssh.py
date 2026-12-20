@@ -30,11 +30,15 @@ def log(entry: dict) -> None:
 def main() -> int:
     argv = sys.argv[1:]
     remote, host, options = argv[-1], argv[-2], argv[:-2]
-    if remote.startswith("pgrep "):                      # T1 liveness probe (read-only)
-        down = (ROOT / "t1_down").exists()
+    if remote.startswith("pgrep "):                      # T1 startup probe (read-only)
+        down = not (ROOT / "t1_ready").exists()
         log({"kind": "probe", "host": host, "options": options, "command": remote, "exit": int(down)})
         return 1 if down else 0
     parts = shlex.split(remote)
+    if len(parts) == 3 and parts[:2] == ["bash", "-c"] and "start_robot.sh" in parts[2] and "-tt" in options:
+        log({"kind": "step", "step": "T1", "host": host, "options": options, "command": parts[2],
+             "terminal": True})
+        os.execv(sys.executable, [sys.executable, str(HERE / "fake_robot.py"), "T1", parts[2]])
     if len(parts) != 6 or parts[1] != "-c":
         log({"kind": "unknown", "host": host, "options": options, "command": remote})
         return 2

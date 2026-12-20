@@ -9,6 +9,7 @@ so another local page cannot press the buttons. Nothing here installs packages o
 """
 
 import argparse
+from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
@@ -81,6 +82,10 @@ def make_handler(session: Session, preview: Preview, token: str, port: int):
                                   gripper_empty=body.get("gripper_empty") is True)
                 elif self.path == "/api/stop":
                     session.stop()
+                elif self.path == "/api/t1/start":
+                    session.start_driver()
+                elif self.path == "/api/t1/stop":
+                    session.stop_driver(confirmed=body.get("confirmed") is True)
                 elif self.path == "/api/confirm-gripper":
                     session.confirm_gripper()
                 else:
@@ -112,6 +117,11 @@ def main() -> int:
     args = parser.parse_args()
     try:
         config = Config.load(args.config)
+        if args.mode == "rehearse":
+            config = replace(config, ssh_command=(
+                sys.executable, str(ROOT / "rehearsal" / "fake_ssh.py")))
+        elif args.config.resolve() == ROOT / "config.example.json":
+            raise ValueError("live 模式須提供現場設定檔")
     except (OSError, KeyError, ValueError) as exc:
         print(f"設定檔無法使用：{exc}", file=sys.stderr)
         return 2
@@ -127,7 +137,8 @@ def main() -> int:
     server = ThreadingHTTPServer(("127.0.0.1", args.port),
                                  make_handler(session, Preview(args.live_config), token, args.port))
     url = f"http://127.0.0.1:{args.port}/"
-    print(f"Safety Monitor（{args.mode}）：{url}  按 Ctrl-C 結束", flush=True)
+    print(f"Safety Monitor（{args.mode}）：{url}  按 Ctrl-C 結束網頁服務。"
+          "若要關閉 T1，請先在網頁按「關閉 T1」。", flush=True)
     if args.open:
         webbrowser.open(url)
     try:
@@ -135,8 +146,10 @@ def main() -> int:
     except KeyboardInterrupt:
         pass
     finally:
-        session.stop()
+        session.shutdown()
         session.join(60)
+        if session.driver.view()["active"]:
+            print("T1 仍在背景執行。以相同設定重開網頁即可查看或關閉 T1。", flush=True)
         server.server_close()
     return 0
 

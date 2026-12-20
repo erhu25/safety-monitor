@@ -51,6 +51,13 @@ class FakeStep:
         return [], 125, True
 
 
+class FakeDriver:
+    state = "running"
+
+    def view(self):
+        return {"state": self.state, "can_start_flow": self.state == "running"}
+
+
 class SessionTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -63,7 +70,7 @@ class SessionTests(unittest.TestCase):
         self.occupied = False
         self.data = "fresh"          # fresh | none | stale
         self.t = 0.0
-        self.t1 = "running"
+        self.driver = FakeDriver()
         self.detector = None
         self.config = Config.load(ROOT / "config.example.json")
 
@@ -89,7 +96,7 @@ class SessionTests(unittest.TestCase):
         return Session(self.config, mode=mode, run_root=Path(self.tmp.name),
                        live_config=ROOT / "configs" / "live_capture.json",
                        detector_factory=factory, starter=self.starter, status_reader=reader,
-                       t1_probe=lambda: self.t1, clock=lambda: self.t, **extra)
+                       driver=self.driver, clock=lambda: self.t, **extra)
 
     def until(self, session, predicate, timeout=10.0):
         deadline = time.monotonic() + timeout
@@ -121,7 +128,7 @@ class SessionTests(unittest.TestCase):
     def test_live_mode_without_a_calibration_to_reuse_is_refused(self):
         session = Session(self.config, mode="live", run_root=Path(self.tmp.name),
                           live_config=ROOT / "configs" / "live_capture.json",
-                          starter=self.starter, reuse_calibration=None)
+                          starter=self.starter, reuse_calibration=None, driver=self.driver)
         self.start(session)
         session.join(10)
         self.assertEqual(session.state, "refused")
@@ -188,12 +195,14 @@ class SessionTests(unittest.TestCase):
         session = self.make()
         self.start(session)
         self.until(session, lambda: ("start", "T2") in self.log)
-        self.t1 = "down"
+        self.driver.state = "ended"
         session.join(10)
         self.assertEqual(session.state, "fault")
         self.assertEqual(session.alert["kind"], "t1_exit")
         self.assertIn("遙控器", session.alert["text"])
         self.assertIn("控制器", session.alert["text"])
+        self.assertIn(("stop", "T2"), self.log)
+        self.assertEqual(session.view()["steps"][0]["state"], "paused")
 
     def test_gripper_button_only_works_while_waiting(self):
         session = self.make()

@@ -10,6 +10,7 @@ from pathlib import Path
 import socket
 import struct
 import subprocess
+import tempfile
 import time
 import urllib.request
 
@@ -70,24 +71,34 @@ class Browser:
     def __init__(self, url: str, folder: Path, port: int = 9333) -> None:
         self.folder = folder
         folder.mkdir(parents=True, exist_ok=True)
+        self.profile = tempfile.TemporaryDirectory(prefix="safety-monitor-chrome-")
         self.proc = subprocess.Popen(
             ["google-chrome", "--headless=new", "--no-sandbox", "--disable-gpu",
-             f"--remote-debugging-port={port}", "--user-data-dir=/tmp/safety-monitor-chrome",
-             "--hide-scrollbars", "--window-size=1400,1500", url],
+             f"--remote-debugging-port={port}", f"--user-data-dir={self.profile.name}",
+             "--hide-scrollbars", "--window-size=1400,1500", "about:blank"],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         deadline = time.monotonic() + 20
         while True:
             try:
                 tabs = json.load(urllib.request.urlopen(f"http://127.0.0.1:{port}/json", timeout=2))
-                page = next(t for t in tabs if t["type"] == "page" and t["url"].startswith("http://127"))
+                page = next(t for t in tabs if t["type"] == "page" and t["url"] == "about:blank")
                 break
             except (OSError, StopIteration, ValueError):
                 if time.monotonic() > deadline:
                     self.proc.kill()
+                    self.proc.wait()
+                    self.profile.cleanup()
                     raise
                 time.sleep(0.3)
         self.ws = WebSocket(page["webSocketDebuggerUrl"])
         self.next_id = 0
+        try:
+            navigation = self.call("Page.navigate", url=url)
+            if navigation.get("errorText"):
+                raise OSError(navigation["errorText"])
+        except OSError:
+            self.close()
+            raise
 
     def call(self, method: str, **params) -> dict:
         self.next_id += 1
@@ -106,8 +117,11 @@ class Browser:
         return path
 
     def close(self) -> None:
+        self.ws.sock.close()
         self.proc.terminate()
         try:
             self.proc.wait(timeout=10)
         except subprocess.TimeoutExpired:
             self.proc.kill()
+            self.proc.wait()
+        self.profile.cleanup()

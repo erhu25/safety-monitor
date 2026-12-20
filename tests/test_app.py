@@ -74,6 +74,17 @@ class AppTests(unittest.TestCase):
             self.assertFalse(json.loads(reply)["ok"])
         self.assertEqual(self.session.state, "idle")
 
+    def test_both_checkboxes_cannot_start_workflow_without_t1(self):
+        status, reply = self.call("/api/start", body={"t1_ready": True, "gripper_empty": True})
+        self.assertEqual(status, 400)
+        self.assertIn("T1", json.loads(reply)["error"])
+        self.assertEqual(self.session.state, "idle")
+
+    def test_t1_stop_requires_explicit_confirmation(self):
+        status, reply = self.call("/api/t1/stop", body={"confirmed": "yes"})
+        self.assertEqual(status, 400)
+        self.assertIn("確認", json.loads(reply)["error"])
+
     def test_gripper_button_is_refused_while_nothing_waits(self):
         self.assertEqual(self.call("/api/confirm-gripper", body={})[0], 400)
 

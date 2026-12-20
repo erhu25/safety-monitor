@@ -31,6 +31,10 @@ main{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:16px 24px;max-w
 .tile{border:1px solid var(--line);border-radius:8px;padding:8px 12px}
 .tile .k{font-size:12.5px;color:var(--mute)}.tile .v{font-size:21px;font-weight:700}.tile .n{font-size:12px;color:var(--mute);word-break:break-all}
 .tile.present .v,.tile.unknown .v{color:var(--bad)}.tile.clear .v{color:var(--ok)}
+.t1-light{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--mute);margin-right:6px}
+.t1-light.starting{background:#d49a00}.t1-light.running{background:var(--ok)}.t1-light.ended{background:var(--bad)}
+#t1Warning{color:var(--bad);font-weight:600}
+#t1Log{max-height:150px;overflow:auto;margin-bottom:0;white-space:pre-wrap}
 #countdown{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums}
 .steps{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .st{border:2px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff}
@@ -56,9 +60,19 @@ tr.error td{color:var(--bad)}tr.warning td{color:var(--warn)}tr.user td{color:va
 </head>
 <body>
 <header><h1>Safety Monitor</h1><span id="mode"></span><span id="state">待機</span></header>
-<div class="notice">T1 Driver／感測器由操作者在獨立終端啟動並保持運行；本頁只停止目前的 T2–T5 步驟。停止只是程序層級，不是安全裝置。</div>
+<div class="notice">離開網頁或結束網頁服務後，T1 仍會在背景運行。若要關閉，請先停止 T2–T5，再按「關閉 T1」。網頁的停止功能只作用於程序，現場仍須使用實體安全裝置。</div>
 <div id="alert" hidden></div>
 <main>
+  <section class="card full"><h2>T1 Driver／感測器</h2>
+    <div class="bar">
+      <strong role="status"><span id="t1Light" class="t1-light" aria-hidden="true"></span><span id="t1">未啟動</span></strong>
+      <button id="btnT1Start" disabled>啟動 T1</button>
+      <button id="btnT1Stop" class="stop" disabled>關閉 T1</button>
+    </div>
+    <div id="t1Warning" role="alert"></div>
+    <div id="t1Msg" role="status"></div>
+    <pre class="mono" id="t1Log" aria-label="T1 最近輸出"></pre>
+  </section>
   <section class="card full"><h2>雙手機畫面與偵測</h2>
     <div class="cams">
       <div class="cam"><span>Left</span><em id="camL">—</em><img id="imgL" alt="Left"></div>
@@ -69,15 +83,14 @@ tr.error td{color:var(--bad)}tr.warning td{color:var(--warn)}tr.user td{color:va
       <div class="tile" id="tPerson"><div class="k">人員狀態</div><div class="v" id="person">—</div><div class="n" id="personNote"></div></div>
       <div class="tile"><div class="k">連續清空倒數（需 3 秒）</div><div class="v" id="countdown">—</div><div class="n" id="countNote"></div></div>
       <div class="tile"><div class="k">偵測</div><div class="v" id="det">—</div><div class="n" id="detNote"></div></div>
-      <div class="tile"><div class="k">T1 Driver</div><div class="v" id="t1">—</div><div class="n" id="t1Note"></div></div>
     </div></section>
   <section class="card"><h2>操作</h2>
     <div class="bar">
-      <label class="chk"><input type="checkbox" id="okT1">T1 已就緒、手臂停穩</label>
+      <label class="chk"><input type="checkbox" id="okT1">手臂停穩</label>
       <label class="chk"><input type="checkbox" id="okGrip">夾爪為空</label>
     </div>
     <div class="bar" style="margin-top:10px">
-      <button id="btnStart">開始</button><button id="btnStop" class="stop" disabled>停止</button>
+      <button id="btnStart" disabled>開始</button><button id="btnStop" class="stop" disabled>停止</button>
     </div>
     <div id="gripperBox" hidden><b>T5 已被中斷，夾爪可能仍夾著工件。</b>
       <div>請現場確認手臂停穩、工件狀態並確認夾爪為空，再按下按鈕；之後仍須連續 clear 3 秒才會重跑 T5。</div>
@@ -98,19 +111,35 @@ const TOKEN="__TOKEN__";
 const $=id=>document.getElementById(id);
 const STATES={idle:"待機",starting:"啟動偵測中",running:"執行中",stopped:"已停止",refused:"拒絕啟動",fault:"故障／意外退出",completed:"已完成"};
 const SSTATE={pending:"尚未執行",running:"執行中",paused:"已暫停",done:"完成"};
+const T1_STATE={idle:"未啟動",starting:"啟動中",running:"運行中",ended:"已結束"};
 const PERSON={present:"有人",clear:"無人",unknown:"不確定（視為有人）"};
 let last=null,first=true;
-async function post(path,body){const r=await fetch(path,{method:"POST",headers:{"X-Token":TOKEN,"Content-Type":"application/json"},body:JSON.stringify(body||{})});
-  const j=await r.json();$("msg").textContent=j.ok?"":(j.error||"失敗");return j;}
+async function post(path,body){
+  const message=$(path.startsWith("/api/t1/")?"t1Msg":"msg");
+  try{
+    const r=await fetch(path,{method:"POST",headers:{"X-Token":TOKEN,"Content-Type":"application/json"},body:JSON.stringify(body||{})});
+    const j=await r.json();message.textContent=j.ok?"":(j.error||"失敗");return j;
+  }catch(e){message.textContent="無法連線到網頁服務，請確認程序狀態。";return {ok:false};}
+}
+$("btnT1Start").onclick=()=>post("/api/t1/start");
+$("btnT1Stop").onclick=()=>{
+  if(window.confirm("確定要關閉 T1 Driver／感測器？"))post("/api/t1/stop",{confirmed:true});
+};
 $("btnStart").onclick=()=>post("/api/start",{t1_ready:$("okT1").checked,gripper_empty:$("okGrip").checked});
 $("btnStop").onclick=()=>post("/api/stop");
 $("btnGrip").onclick=()=>post("/api/confirm-gripper");
+function updateStart(){
+  $("btnStart").disabled=!last?.t1.can_start_flow||last.flow_active||!$("okT1").checked||!$("okGrip").checked;
+}
+$("okT1").onchange=$("okGrip").onchange=updateStart;
+function warnOnExit(e){e.preventDefault();e.returnValue=true;}
 function render(s){
+  if(last?.t1.active&&!s.t1.active){$("okT1").checked=false;$("okGrip").checked=false;}
   last=s;const run=["starting","running"].includes(s.state);
   $("mode").textContent=s.mode==="rehearse"?"模擬排練（1211 錄影）":"真實手機";
   $("state").textContent=STATES[s.state]||s.state;$("state").className=s.state;
   $("alert").hidden=!s.alert;if(s.alert)$("alert").textContent=s.alert.text;
-  $("btnStart").disabled=run;$("btnStop").disabled=!run;$("okT1").disabled=run;$("okGrip").disabled=run;
+  updateStart();$("btnStop").disabled=!run;$("okT1").disabled=s.flow_active;$("okGrip").disabled=s.flow_active;
   const f=s.flow||{};
   $("gripperBox").hidden=!(s.state==="running"&&f.awaiting_empty_gripper);
   const p=s.person;$("person").textContent=p?PERSON[p]:"—";$("tPerson").className="tile "+(p||"");
@@ -122,10 +151,17 @@ function render(s){
   $("det").textContent=s.detector_alive?"運行中":(s.detector_exit==null?"—":"已結束 exit "+s.detector_exit);
   $("detNote").textContent=dec?(dec.status+(dec.reasons.length?"："+dec.reasons.join("、"):"")+"；追蹤 "+dec.persons_tracked+" 人；"+(dec.min_distance_m==null?"":"最近 "+dec.min_distance_m.toFixed(2)+" m；")+"資料 "+dec.age_s+" s 前"):"";
   for(const [cam,id] of [["left","camL"],["right","camR"]]){const v=(d.cameras||{})[cam];$(id).textContent=v?("偵測到 "+v.persons+" 人 · "+v.age_s+" s 前"):"無新偵測";}
-  const t1=s.t1;$("t1").textContent=({running:"運行中",down:"已退出",unknown:"未確認"})[t1.state]||t1.state;
-  $("t1Note").textContent=t1.probe?"每 5 秒唯讀檢查 start_robot.sh":"未啟用檢查（由操作者終端確認）";
-  $("steps").innerHTML=s.steps.map(x=>`<div class="st ${x.state} ${x.current?"current":""}" data-step="${x.id}"><b>${x.id}</b> ${x.name}<small>${SSTATE[x.state]||x.state}${x.current?" ◀ 目前":""}</small></div>`).join("")+
-    `<div class="st ${t1.state==="down"?"paused":"done"}" data-step="T1"><b>T1</b> ${t1.name}<small>操作者終端常開</small></div>`;
+  const t1=s.t1,t1Label=t1.stopping?"關閉中":T1_STATE[t1.state];
+  $("t1").textContent=t1Label;
+  $("t1Light").className="t1-light "+t1.state;
+  $("t1Log").textContent=t1.lines.join("\n");
+  $("t1Warning").textContent=t1.warning||"";
+  $("btnT1Start").disabled=t1.active||s.flow_active;
+  $("btnT1Stop").disabled=!t1.active||t1.stopping||s.flow_active;
+  if(t1.active)window.addEventListener("beforeunload",warnOnExit);
+  else window.removeEventListener("beforeunload",warnOnExit);
+  $("steps").innerHTML=`<div class="st ${t1.state==="ended"?"paused":t1.active?"running":""}" data-step="T1"><b>T1</b> ${t1.name}<small>${t1Label}</small></div>`+
+    s.steps.map(x=>`<div class="st ${x.state} ${x.current?"current":""}" data-step="${x.id}"><b>${x.id}</b> ${x.name}<small>${SSTATE[x.state]||x.state}${x.current?" ◀ 目前":""}</small></div>`).join("");
   $("pRun").textContent=s.run?("runs/monitor/"+s.run):"—";
   $("pScan").textContent=f.scan_recording||"—";$("pPick").textContent=f.pipeline_session||"—";
   $("pOver").textContent=f.pipeline_session?(f.pipeline_session+"/overlays/grasp_grounded_sam.png ； …/overlays/place_apriltag.png"):"—";

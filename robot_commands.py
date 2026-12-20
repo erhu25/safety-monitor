@@ -66,11 +66,15 @@ class Config:
 
 
     def t1_probe_command(self) -> list[str]:
-        """Read-only check that the operator's T1 driver script still runs on the arm host.
+        """Read-only check that the T1 driver script runs on the arm host.
         The bracket keeps pgrep from matching its own command line."""
         name = PurePosixPath(self.driver_script).name
         pattern = f"[{name[0]}]{name[1:]}"
         return self.ssh(f"pgrep -f {shlex.quote(pattern)} > /dev/null")
+
+    def driver_command(self) -> list[str]:
+        spec = steps(self)["T1"]
+        return self.ssh(spec.shell(self.domain_id, spec.args), terminal=True)
 
 
 @dataclass(frozen=True)
