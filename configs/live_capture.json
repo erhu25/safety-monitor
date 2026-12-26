@@ -11,11 +11,11 @@
     "cameras": {
       "left": {
         "url": "http://phone-left.example:8080/video",
-        "model": "Lenovo"
+        "model": null
       },
       "right": {
         "url": "http://phone-right.example:8080/video",
-        "model": "POCOX8",
+        "model": null,
         "rotation_deg": 180
       }
     },

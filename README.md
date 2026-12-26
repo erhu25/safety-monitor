@@ -2,6 +2,8 @@
 
 單頁網頁（127.0.0.1:8720）：啟動與監看 T1 Driver，使用兩支手機即時偵測人員，並依序管理 TM20S 的 T2–T5。人員進入只停止目前步驟，T1 保持運行，清空連續 3 秒後可恢復。真機須經 Owner 明確授權。
 
+接續研究前先讀 [研究筆記](docs/RESEARCH-NOTES.md)：實測精度、校正失敗原因、規則取捨與未完成項目。
+
 ## 安裝
 
 ```sh
@@ -17,7 +19,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 ## 設定與校正
 
 1. `cp config.example.json config.local.json`：填 SSH alias、遠端工作目錄、driver 腳本與 ROS setup。`t1_probe` 開啟時，啟動期間透過唯讀 SSH 檢查 T1 是否就緒。啟動後持續監看 T1 的 SSH 程序與輸出。
-2. 複製 `configs/live_capture.json` 為 `configs/live_capture.local.json`，填兩支手機串流位址與機型，`arm.ssh` 填手臂電腦（讀 `/joint_states`，唯讀）。
+2. 複製 `configs/live_capture.json` 為 `configs/live_capture.local.json`，填兩支手機串流位址與機型（內參檔做法見 `configs/phone_intrinsics/README.md`），`arm.ssh` 填手臂電腦（讀 `/joint_states`，唯讀）。
 3. 校正（2×2 AprilTag 板，ID 0–3）。校正錄製只要手機：把校正用設定的 `arm.ssh` 設為 `null`，然後：
    `python3 pipeline/live_capture.py --config <校正設定> record --run cal1 --duration 30`，再 `… calibrate --run cal1 --roi left=X,Y,W,H --roi right=X,Y,W,H`。通過後在 `runs/sessions/cal1/board_pose.json`。
 
@@ -26,11 +28,13 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 ```sh
 # 真實手機（沿用校正，啟動時短檢查）
 python3 app.py --mode live --config config.local.json --live-config configs/live_capture.local.json --reuse-calibration runs/sessions/cal1
-# 手動排練：1211 錄影 + 假 ssh
+# 手動排練：錄影 + 假 ssh（錄影不在 repo，見下方說明）
 .venv/bin/python app.py --mode rehearse --config rehearsal/config.rehearsal.json --scenario
 # 自動排練（可在情境後加上截圖目錄）
 SAFETY_MONITOR_PYTHON=.venv/bin/python rehearsal/run.sh full   # 另有 stop | crash | t1down
 ```
+
+排練需要兩支手機同時拍攝的影片。原本使用的錄影沒有保留，也不在 repo。要排練時請自行錄製，再更新 `configs/sync_3d_tracking.json` 的 `cameras.*.video` 與 `video_sha256`、`configs/live_capture.json` 的 `rehearsal`，並放入手機內參。
 
 1. 開啟網頁，按「啟動 T1」。T1 區塊顯示「未啟動」「啟動中」「運行中」「已結束」及最近輸出。整套流程都在同一頁操作。
 2. 等 T1 顯示「運行中」，勾選「手臂停穩」「夾爪為空」，按「開始」。流程先啟動即時偵測並沿用校正。短檢查通過後才會啟動 T2–T5。
@@ -72,5 +76,5 @@ flowchart TD
 ```sh
 python3 -m unittest discover -s tests -v
 find . -name '*.py' -not -path './.venv/*' -print0 | xargs -0 -r python3 -m py_compile
-python3 rehearsal/compare_commands.py <docs/jacob-test.md> /tmp/safety-monitor-rehearsal/ssh-commands.jsonl /tmp/safety-monitor-rehearsal/tm20s_ws
+python3 rehearsal/compare_commands.py <操作文件.md> /tmp/safety-monitor-rehearsal/ssh-commands.jsonl /tmp/safety-monitor-rehearsal/tm20s_ws
 ```
